@@ -34,6 +34,12 @@ export const SellerStatus = pgEnum(
  *   필수지만 기존 판매자는 값이 없을 수 있어 컬럼은 nullable. 1원 인증(계좌 실명확인)은
  *   아직 미구현 — Toss 지급대행(EXT-7) 붙을 때 그쪽 KYC로 한 번에 처리 예정이라 지금은
  *   검증 없이 입력값만 저장한다(2026-09-02 결정)
+ * cs_phone/cs_email: 구매자 문의용 고객센터 전화번호·이메일
+ * mail_order_sales_number: 판매자 본인의 통신판매업 신고번호(예: 제2026-서울서초-0000호)
+ * mail_order_sales_exempt: 통신판매업 신고 면제 여부(간이과세자 등) — true면 신고번호 비움
+ *   위 4개는 전자상거래법 제20조(통신판매중개자의 판매자 정보 제공 의무)로 kend 상품 상세
+ *   "판매자 정보"에 노출된다. 신규 등록부터 필수지만 기존 판매자는 값이 없어 nullable
+ *   (2026-11-30 추가, 기존 판매자는 판매자 정보 관리 화면에서 채움)
  */
 export const sellers = pgTable("admin_sellers", {
   id: uuid().primaryKey().defaultRandom(),
@@ -49,6 +55,10 @@ export const sellers = pgTable("admin_sellers", {
   bank_name: text(),
   account_number: text(),
   account_holder_name: text(),
+  cs_phone: text(),
+  cs_email: text(),
+  mail_order_sales_number: text(),
+  mail_order_sales_exempt: boolean().notNull().default(false),
   status: SellerStatus().notNull().default("PENDING"),
   rejection_reason: text(),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),

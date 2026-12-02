@@ -31,6 +31,10 @@ interface Seller {
   name: string;
   representative_name: string;
   bizr_no: string;
+  cs_phone: string | null;
+  cs_email: string | null;
+  mail_order_sales_number: string | null;
+  mail_order_sales_exempt: boolean;
   status: "PENDING" | "APPROVED" | "REJECTED";
   rejection_reason: string | null;
   created_at: string;
@@ -101,6 +105,8 @@ export default function SellerApprovalTable({
             <TableHead>상호명</TableHead>
             <TableHead>대표자</TableHead>
             <TableHead>사업자등록번호</TableHead>
+            <TableHead>고객 문의 연락처</TableHead>
+            <TableHead>통신판매업 신고번호</TableHead>
             <TableHead>상태</TableHead>
             <TableHead>등록일</TableHead>
             <TableHead>처리</TableHead>
@@ -114,6 +120,27 @@ export default function SellerApprovalTable({
               <TableCell>{seller.name}</TableCell>
               <TableCell>{seller.representative_name}</TableCell>
               <TableCell>{seller.bizr_no}</TableCell>
+              <TableCell>
+                {seller.cs_phone || seller.cs_email ? (
+                  <div className="text-xs">
+                    <p>{seller.cs_phone ?? "-"}</p>
+                    <p className="text-muted-foreground">
+                      {seller.cs_email ?? "-"}
+                    </p>
+                  </div>
+                ) : (
+                  <Badge variant="warning">미입력</Badge>
+                )}
+              </TableCell>
+              <TableCell className="text-xs">
+                {seller.mail_order_sales_exempt ? (
+                  "신고 면제"
+                ) : seller.mail_order_sales_number ? (
+                  seller.mail_order_sales_number
+                ) : (
+                  <Badge variant="warning">미입력</Badge>
+                )}
+              </TableCell>
               <TableCell>
                 <Badge variant={STATUS_BADGE_VARIANT[seller.status]}>
                   {STATUS_LABEL[seller.status]}

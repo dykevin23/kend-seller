@@ -30,6 +30,7 @@ import {
   getSellerStatusCounts,
   getSellerSignupCountThisMonth,
 } from "~/features/seller/queries";
+import { isCsInfoMissing } from "~/features/seller/components/seller-cs-info-fields";
 import {
   getNewOrderCount,
   getSellerOrderStatusCounts,
@@ -179,6 +180,23 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           상품 등록
         </Link>
       </div>
+
+      {/* 2026-11-30 이전 승인 판매자는 고객 문의 정보(전자상거래법 판매자 정보)가 비어 있음 */}
+      {isCsInfoMissing(seller) && (
+        <Card className="mb-5 flex flex-row items-center justify-between space-y-0 border-warning-border bg-warning-background">
+          <p className="text-sm font-medium text-warning">
+            고객센터 전화번호·이메일과 통신판매업 신고번호를 입력해주세요.
+            구매자에게 판매자 정보로 노출됩니다.
+          </p>
+          <Link
+            to="/seller/information/submit"
+            className="flex shrink-0 items-center gap-1 text-sm font-semibold text-warning hover:underline"
+          >
+            입력하러 가기
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </Card>
+      )}
 
       {newOrderCount > 0 && (
         <Card className="mb-5 flex flex-row items-center justify-between space-y-0 border-warning-border bg-warning-background">

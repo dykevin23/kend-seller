@@ -12,7 +12,7 @@ import type { Route } from "./+types/submit-seller-information-page";
 import { makeSSRClient } from "~/supa-client";
 import { getDomains } from "~/features/system/queries";
 import { createHashtag } from "~/features/system/mutations";
-import { Form } from "react-router";
+import { Form, useNavigation } from "react-router";
 import { Button } from "~/common/components/ui/button";
 import { useCallback, useState } from "react";
 import { z } from "zod";
@@ -20,6 +20,7 @@ import { getLoggedInUserId } from "~/features/users/queries";
 import {
   createSellerInformation,
   updateSellerInformation,
+  updateSellerCsInfo,
   setSellerHashtags,
 } from "../mutations";
 import { getSellerInfo, getSellerHashtags } from "../queries";
@@ -27,22 +28,32 @@ import { getSellerLogoUrl } from "../storage";
 import { BUSINESS_TYPES, BANK_LIST } from "../constrants";
 import SellerLogoUpload from "../components/seller-logo-upload";
 import SellerHashtagInput from "../components/seller-hashtag-input";
+import SellerCsInfoFields, {
+  csInfoSchema,
+  csInfoShape,
+  isCsInfoMissing,
+  mailOrderSalesRefineOptions,
+  refineMailOrderSales,
+} from "../components/seller-cs-info-fields";
 
-const formSchema = z.object({
-  bizrNo: z.string().length(10).nonempty(),
-  representativeName: z.string().min(2),
-  companyName: z.string().min(1),
-  zoneCode: z.string().max(6),
-  address: z.string(),
-  addressDetail: z.string(),
-  business: z.string(),
-  domain: z.string(),
-  bankName: z.string().nonempty("정산 계좌 은행을 선택해주세요"),
-  accountNumber: z
-    .string()
-    .regex(/^\d{8,20}$/, "계좌번호는 '-' 없이 숫자 8~20자리로 입력해주세요"),
-  accountHolderName: z.string().nonempty("예금주명을 입력해주세요"),
-});
+const formSchema = z
+  .object({
+    bizrNo: z.string().length(10).nonempty(),
+    representativeName: z.string().min(2),
+    companyName: z.string().min(1),
+    zoneCode: z.string().max(6),
+    address: z.string(),
+    addressDetail: z.string(),
+    business: z.string(),
+    domain: z.string(),
+    bankName: z.string().nonempty("정산 계좌 은행을 선택해주세요"),
+    accountNumber: z
+      .string()
+      .regex(/^\d{8,20}$/, "계좌번호는 '-' 없이 숫자 8~20자리로 입력해주세요"),
+    accountHolderName: z.string().nonempty("예금주명을 입력해주세요"),
+    ...csInfoShape,
+  })
+  .refine(refineMailOrderSales, mailOrderSalesRefineOptions);
 
 export const action = async ({ request }: Route.ActionArgs) => {
   const formData = await request.formData();
@@ -65,6 +76,23 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
     await setSellerHashtags(client, seller.id, hashtagIds);
     return { ok: true };
+  }
+
+  // 승인 완료 판매자의 고객 문의 정보 수정 — 승인 상태 유지
+  if (intent === "saveCsInfo") {
+    const { success, data, error } = csInfoSchema.safeParse(
+      Object.fromEntries(formData)
+    );
+
+    if (!success) {
+      return { intent, formErrors: error.flatten().fieldErrors };
+    }
+
+    const seller = await getSellerInfo(client);
+    if (!seller || seller.status !== "APPROVED") return { ok: false };
+
+    await updateSellerCsInfo(client, seller.id, data);
+    return { intent, ok: true };
   }
 
   // 반려 후 재제출: 정보 갱신 + 상태 PENDING으로 리셋
@@ -131,9 +159,31 @@ export default function SubmitSellerInformationPage({
     setHasChanges(changed);
   }, []);
 
+  const navigation = useNavigation();
+  const isSavingCsInfo =
+    navigation.state !== "idle" &&
+    navigation.formData?.get("intent") === "saveCsInfo";
+  const csInfoResult =
+    actionData && "intent" in actionData && actionData.intent === "saveCsInfo"
+      ? actionData
+      : undefined;
+  const csInfoErrors =
+    csInfoResult && "formErrors" in csInfoResult
+      ? csInfoResult.formErrors
+      : undefined;
+  const csInfoSaved = !!csInfoResult && "ok" in csInfoResult && csInfoResult.ok;
+  // 저장 후 다시 불러온 값으로 입력칸(면제 체크 상태 포함)을 초기화
+  const csInfoKey = `${seller?.cs_phone}|${seller?.cs_email}|${seller?.mail_order_sales_number}|${seller?.mail_order_sales_exempt}`;
+
   // seller가 없으면 Step 1 (등록 모드)
   if (!seller) {
-    return <SellerRegistrationForm loaderData={loaderData} intent="register" />;
+    return (
+      <SellerRegistrationForm
+        loaderData={loaderData}
+        actionData={actionData}
+        intent="register"
+      />
+    );
   }
 
   // 승인 대기중이면 대기 안내 화면
@@ -146,6 +196,7 @@ export default function SubmitSellerInformationPage({
     return (
       <SellerRegistrationForm
         loaderData={loaderData}
+        actionData={actionData}
         seller={seller}
         intent="resubmit"
       />
@@ -156,7 +207,21 @@ export default function SubmitSellerInformationPage({
   return (
     <Content>
       <Title title="판매자 정보 관리" />
-      <Form method="post" className="space-y-5">
+      <div className="space-y-5">
+        {/* 2026-11-30 이전 승인 판매자는 고객 문의 정보가 비어 있음 — 입력 안내 */}
+        {isCsInfoMissing(seller) && (
+          <Card className="border-warning-border bg-warning-background">
+            <h2 className="text-lg font-bold text-warning">
+              고객 문의 정보를 입력해주세요
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              전자상거래법에 따라 구매자에게 판매자의 고객센터 전화번호·이메일과
+              통신판매업 신고번호를 보여줘야 합니다. 아래 "고객 문의 정보"를
+              입력하고 저장해주세요.
+            </p>
+          </Card>
+        )}
+
         {/* 대표 이미지 (로고) */}
         <Card>
           <h2 className="text-xl font-bold">대표 이미지</h2>
@@ -182,6 +247,27 @@ export default function SubmitSellerInformationPage({
           <InfoRow label="대표 서비스" value={seller.domain_name ?? "-"} />
         </Card>
 
+        {/* 고객 문의 정보 (승인 후에도 수정 가능 — 승인 상태 유지) */}
+        <Form method="post" id="cs-info">
+          <input type="hidden" name="intent" value="saveCsInfo" />
+          <Card>
+            <h2 className="text-xl font-bold">고객 문의 정보</h2>
+            <SellerCsInfoFields
+              key={csInfoKey}
+              defaultValues={seller}
+              errors={csInfoErrors}
+            />
+            <div className="flex items-center justify-end gap-3 px-4">
+              {csInfoSaved && (
+                <p className="text-sm text-muted-foreground">저장되었습니다.</p>
+              )}
+              <Button type="submit" disabled={isSavingCsInfo}>
+                {isSavingCsInfo ? "저장 중..." : "저장"}
+              </Button>
+            </div>
+          </Card>
+        </Form>
+
         {/* 정산 계좌 (읽기 전용 — 최초 등록/재제출 시에만 입력 가능) */}
         <Card>
           <h2 className="text-xl font-bold">정산 계좌</h2>
@@ -193,21 +279,23 @@ export default function SubmitSellerInformationPage({
         </Card>
 
         {/* 해시태그 */}
-        <Card>
-          <h2 className="text-xl font-bold">해시태그</h2>
-          <SellerHashtagInput
-            initialHashtags={hashtags}
-            onChanged={handleHashtagChanged}
-          />
-        </Card>
-
-        <input type="hidden" name="intent" value="saveHashtags" />
-        <div className="flex justify-end">
-          <Button type="submit" disabled={!hasChanges}>
-            저장
-          </Button>
-        </div>
-      </Form>
+        {/* 수정 가능한 카드(고객 문의 정보·해시태그)는 각자 카드 안에 저장 버튼을 둔다 */}
+        <Form method="post">
+          <input type="hidden" name="intent" value="saveHashtags" />
+          <Card>
+            <h2 className="text-xl font-bold">해시태그</h2>
+            <SellerHashtagInput
+              initialHashtags={hashtags}
+              onChanged={handleHashtagChanged}
+            />
+            <div className="flex justify-end px-4">
+              <Button type="submit" disabled={!hasChanges}>
+                저장
+              </Button>
+            </div>
+          </Card>
+        </Form>
+      </div>
     </Content>
   );
 }
@@ -243,6 +331,8 @@ function SellerPendingNotice({
         <Separator />
         <InfoRow label="비즈니스 형태" value={seller.business} />
         <Separator />
+        <CsInfoRows seller={seller} />
+        <Separator />
         <InfoRow label="정산 계좌" value={seller.bank_name ?? "-"} />
         <InfoRow label="계좌번호" value={seller.account_number ?? "-"} />
         <InfoRow label="예금주명" value={seller.account_holder_name ?? "-"} />
@@ -253,10 +343,12 @@ function SellerPendingNotice({
 
 function SellerRegistrationForm({
   loaderData,
+  actionData,
   seller,
   intent,
 }: {
   loaderData: Route.ComponentProps["loaderData"];
+  actionData: Route.ComponentProps["actionData"];
   seller?: NonNullable<Route.ComponentProps["loaderData"]["seller"]>;
   intent: "register" | "resubmit";
 }) {
@@ -268,6 +360,8 @@ function SellerRegistrationForm({
   const handleZoneCode = (data: IAddressType) => {
     setAddress(data);
   };
+  const formErrors =
+    actionData && "formErrors" in actionData ? actionData.formErrors : undefined;
 
   return (
     <Content className="space-y-4">
@@ -376,6 +470,10 @@ function SellerRegistrationForm({
           />
         </Card>
         <Card>
+          <h2 className="text-xl font-bold">고객 문의 정보</h2>
+          <SellerCsInfoFields defaultValues={seller} errors={formErrors} />
+        </Card>
+        <Card>
           <h2 className="text-xl font-bold">정산 계좌</h2>
           <p className="px-4 text-xs text-muted-foreground">
             매출 정산금을 지급받을 계좌입니다. 아직 계좌 실명 확인(1원 인증)은
@@ -411,13 +509,40 @@ function SellerRegistrationForm({
             defaultValue={seller?.account_holder_name ?? undefined}
           />
         </Card>
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-3">
+          {formErrors && (
+            <p className="text-sm text-destructive">
+              입력하지 않았거나 형식이 맞지 않는 항목이 있습니다. 다시
+              확인해주세요.
+            </p>
+          )}
           <Button type="submit">
             {intent === "resubmit" ? "재제출" : "등록"}
           </Button>
         </div>
       </Form>
     </Content>
+  );
+}
+
+function CsInfoRows({
+  seller,
+}: {
+  seller: NonNullable<Route.ComponentProps["loaderData"]["seller"]>;
+}) {
+  return (
+    <>
+      <InfoRow label="고객센터 전화번호" value={seller.cs_phone ?? "-"} />
+      <InfoRow label="고객센터 이메일" value={seller.cs_email ?? "-"} />
+      <InfoRow
+        label="통신판매업 신고번호"
+        value={
+          seller.mail_order_sales_exempt
+            ? "신고 면제"
+            : (seller.mail_order_sales_number ?? "-")
+        }
+      />
+    </>
   );
 }
 

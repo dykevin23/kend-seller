@@ -88,6 +88,29 @@ export const deleteSellerBannerRecord = async (
   if (error) throw error;
 };
 
+// 고객 문의 연락처 + 통신판매업 신고 정보(전자상거래법 제20조, kend 상품 상세 "판매자 정보"에 노출)
+export type SellerCsInfo = {
+  csPhone: string;
+  csEmail: string;
+  mailOrderSalesNumber?: string;
+  mailOrderSalesExempt: boolean;
+};
+
+// 면제면 신고번호는 저장하지 않는다(면제/번호가 동시에 들어가 kend 표시가 모호해지는 것 방지)
+const toCsInfoColumns = ({
+  csPhone,
+  csEmail,
+  mailOrderSalesNumber,
+  mailOrderSalesExempt,
+}: SellerCsInfo) => ({
+  cs_phone: csPhone,
+  cs_email: csEmail,
+  mail_order_sales_number: mailOrderSalesExempt
+    ? null
+    : mailOrderSalesNumber || null,
+  mail_order_sales_exempt: mailOrderSalesExempt,
+});
+
 // seller_code는 DB Trigger에서 자동 생성됨
 export const createSellerInformation = async (
   client: SupabaseClient<Database>,
@@ -103,6 +126,10 @@ export const createSellerInformation = async (
     bankName,
     accountNumber,
     accountHolderName,
+    csPhone,
+    csEmail,
+    mailOrderSalesNumber,
+    mailOrderSalesExempt,
     userId,
   }: {
     bizrNo: string;
@@ -116,8 +143,7 @@ export const createSellerInformation = async (
     bankName: string;
     accountNumber: string;
     accountHolderName: string;
-    userId: string;
-  }
+  } & SellerCsInfo & { userId: string }
 ) => {
   const { data: sellerData, error: sellerError } = await client
     .from("admin_sellers")
@@ -133,6 +159,12 @@ export const createSellerInformation = async (
       bank_name: bankName,
       account_number: accountNumber,
       account_holder_name: accountHolderName,
+      ...toCsInfoColumns({
+        csPhone,
+        csEmail,
+        mailOrderSalesNumber,
+        mailOrderSalesExempt,
+      }),
     })
     .select("id, seller_code")
     .single();
@@ -164,6 +196,10 @@ export const updateSellerInformation = async (
     bankName,
     accountNumber,
     accountHolderName,
+    csPhone,
+    csEmail,
+    mailOrderSalesNumber,
+    mailOrderSalesExempt,
   }: {
     bizrNo: string;
     companyName: string;
@@ -176,7 +212,7 @@ export const updateSellerInformation = async (
     bankName: string;
     accountNumber: string;
     accountHolderName: string;
-  }
+  } & SellerCsInfo
 ) => {
   const { error } = await client
     .from("admin_sellers")
@@ -192,9 +228,29 @@ export const updateSellerInformation = async (
       bank_name: bankName,
       account_number: accountNumber,
       account_holder_name: accountHolderName,
+      ...toCsInfoColumns({
+        csPhone,
+        csEmail,
+        mailOrderSalesNumber,
+        mailOrderSalesExempt,
+      }),
       status: "PENDING",
       rejection_reason: null,
     })
+    .eq("id", sellerId);
+
+  if (error) throw error;
+};
+
+// 승인 완료 판매자의 고객 문의 정보만 수정 — 승인 상태는 유지(재심사 대상 아님)
+export const updateSellerCsInfo = async (
+  client: SupabaseClient<Database>,
+  sellerId: string,
+  info: SellerCsInfo
+) => {
+  const { error } = await client
+    .from("admin_sellers")
+    .update({ ...toCsInfoColumns(info), updated_at: new Date().toISOString() })
     .eq("id", sellerId);
 
   if (error) throw error;
