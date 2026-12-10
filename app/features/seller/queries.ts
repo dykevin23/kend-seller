@@ -38,13 +38,13 @@ export const getSellerBanners = async (
   return data || [];
 };
 
-// 관리자 승인 화면용: RLS 스코프 없이 전체 판매자 조회
+// 관리자 승인 화면용: 전체 판매자 조회 — 반려 사유가 숨김 칼럼이라 admin_sellers_private 뷰로 읽는다(관리자는 모든 판매사)
 export const getAllSellers = async (
   client: SupabaseClient<Database>,
   { status }: { status?: string } = {}
 ) => {
   let query = client
-    .from("admin_sellers")
+    .from("admin_sellers_private")
     .select("*")
     .order("created_at", { ascending: false });
 
@@ -54,7 +54,8 @@ export const getAllSellers = async (
 
   const { data, error } = await query;
   if (error) throw error;
-  return data || [];
+  // 뷰는 typegen에서 모든 칼럼이 nullable로 나오지만 실제로는 admin_sellers 행 그대로(SELECT *)
+  return (data || []) as Database["public"]["Tables"]["admin_sellers"]["Row"][];
 };
 
 // 사이드바 배지용 — 매 페이지 로드마다 호출되므로 가벼운 count 쿼리로 분리

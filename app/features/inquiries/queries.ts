@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { writerDisplayName } from "~/lib/utils";
 
 // order_item_id가 null인 문의(상품과 무관한 일반 문의)는 admin 전용이라
 // order_items!inner 조인으로 자연히 목록에서 제외된다.
@@ -129,7 +130,7 @@ export const getSellerInquiryDetail = async (
     .from("inquiries")
     .select(
       `
-      id, category, title, content, status, answer, answered_at, created_at,
+      id, user_id, category, title, content, status, answer, answered_at, created_at,
       order_items!inner (
         product_name,
         orders!inner ( order_number, seller_id )
@@ -158,7 +159,7 @@ export const getSellerInquiryDetail = async (
     created_at: data.created_at,
     order_number: orderItem?.orders?.order_number ?? "-",
     product_name: orderItem?.product_name ?? "-",
-    writer_nickname: profile?.nickname ?? "-",
+    writer_nickname: writerDisplayName(data.user_id, profile?.nickname),
   };
 };
 
@@ -193,7 +194,7 @@ export const getAdminGeneralInquiries = async (
     .from("inquiries")
     .select(
       `
-      id, category, title, status, created_at,
+      id, user_id, category, title, status, created_at,
       profiles ( nickname )
     `
     )
@@ -216,7 +217,7 @@ export const getAdminGeneralInquiries = async (
     title: item.title,
     status: item.status,
     created_at: item.created_at,
-    writer_nickname: item.profiles?.nickname ?? "-",
+    writer_nickname: writerDisplayName(item.user_id, item.profiles?.nickname),
   }));
 };
 
@@ -240,7 +241,7 @@ export const getAdminInquiryDetail = async (
     .from("inquiries")
     .select(
       `
-      id, category, title, content, status, answer, answered_at, created_at,
+      id, user_id, category, title, content, status, answer, answered_at, created_at,
       profiles ( nickname )
     `
     )
@@ -262,6 +263,6 @@ export const getAdminInquiryDetail = async (
     answer: data.answer,
     answered_at: data.answered_at,
     created_at: data.created_at,
-    writer_nickname: profile?.nickname ?? "-",
+    writer_nickname: writerDisplayName(data.user_id, profile?.nickname),
   };
 };

@@ -55,6 +55,32 @@ export const getSettlements = async (
   }));
 };
 
+interface SellerPayoutAccount {
+  bank_name: string | null;
+  account_number: string | null;
+  account_holder_name: string | null;
+}
+
+// 정산 계좌 — admin_sellers의 계좌 칼럼은 일반 조회 불가(RLS 칼럼 권한)라 admin_sellers_private 뷰로 읽는다.
+// 뷰 행 범위: 관리자 = 모든 판매사, 판매자 = 자기 판매사만
+const getSellerPayoutAccount = async (
+  client: SupabaseClient<Database>,
+  sellerId: string
+): Promise<SellerPayoutAccount> => {
+  const { data, error } = await client
+    .from("admin_sellers_private")
+    .select("bank_name, account_number, account_holder_name")
+    .eq("id", sellerId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return {
+    bank_name: data?.bank_name ?? null,
+    account_number: data?.account_number ?? null,
+    account_holder_name: data?.account_holder_name ?? null,
+  };
+};
+
 export interface SettlementDetail {
   id: string;
   seller_id: string;
@@ -86,7 +112,7 @@ export const getSettlementDetail = async (
       id, seller_id, period_start, period_end, total_sales_amount,
       shipping_reimbursement, commission_rate, commission_amount,
       settlement_amount, status, paid_at, created_at,
-      admin_sellers ( seller_code, name, bank_name, account_number, account_holder_name )
+      admin_sellers ( seller_code, name )
     `
     )
     .eq("id", settlementId)
@@ -95,16 +121,15 @@ export const getSettlementDetail = async (
   if (error) throw error;
   if (!data) return null;
 
-  const seller: any = data.admin_sellers;
+  const seller = data.admin_sellers;
+  const account = await getSellerPayoutAccount(client, data.seller_id);
 
   return {
     id: data.id,
     seller_id: data.seller_id,
     seller_code: seller?.seller_code ?? "-",
     seller_name: seller?.name ?? "-",
-    bank_name: seller?.bank_name ?? null,
-    account_number: seller?.account_number ?? null,
-    account_holder_name: seller?.account_holder_name ?? null,
+    ...account,
     period_start: data.period_start,
     period_end: data.period_end,
     total_sales_amount: data.total_sales_amount,
@@ -293,30 +318,28 @@ export const getSellerSettlementDetail = async (
   client: SupabaseClient<Database>,
   { sellerId, settlementId }: { sellerId: string; settlementId: string }
 ): Promise<SellerSettlementDetail | null> => {
-  const { data, error } = await client
-    .from("settlement_items")
-    .select(
+  const [{ data, error }, account] = await Promise.all([
+    client
+      .from("settlement_items")
+      .select(
+        `
+        id, period_start, period_end, total_sales_amount,
+        shipping_reimbursement, commission_rate, commission_amount,
+        settlement_amount, status, paid_at, created_at
       `
-      id, period_start, period_end, total_sales_amount,
-      shipping_reimbursement, commission_rate, commission_amount,
-      settlement_amount, status, paid_at, created_at,
-      admin_sellers ( bank_name, account_number, account_holder_name )
-    `
-    )
-    .eq("id", settlementId)
-    .eq("seller_id", sellerId)
-    .maybeSingle();
+      )
+      .eq("id", settlementId)
+      .eq("seller_id", sellerId)
+      .maybeSingle(),
+    getSellerPayoutAccount(client, sellerId),
+  ]);
 
   if (error) throw error;
   if (!data) return null;
 
-  const seller: any = data.admin_sellers;
-
   return {
     id: data.id,
-    bank_name: seller?.bank_name ?? null,
-    account_number: seller?.account_number ?? null,
-    account_holder_name: seller?.account_holder_name ?? null,
+    ...account,
     period_start: data.period_start,
     period_end: data.period_end,
     total_sales_amount: data.total_sales_amount,

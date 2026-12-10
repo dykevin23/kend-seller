@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { writerDisplayName } from "~/lib/utils";
 import type { Database } from "~/supa-client";
 
 // reviews.product_id -> products.seller_id 체인으로 본인 상품 리뷰만 필터링.
@@ -37,7 +38,7 @@ export const getSellerReviews = async (
     .from("reviews")
     .select(
       `
-      id, rating, content, created_at, seller_reply, seller_replied_at,
+      id, user_id, rating, content, created_at, seller_reply, seller_replied_at,
       products!inner ( product_code, name, seller_id ),
       profiles ( nickname ),
       review_images ( url )
@@ -73,7 +74,7 @@ export const getSellerReviews = async (
     created_at: item.created_at,
     product_code: item.products?.product_code ?? "-",
     product_name: item.products?.name ?? "-",
-    reviewer_nickname: item.profiles?.nickname ?? "-",
+    reviewer_nickname: writerDisplayName(item.user_id, item.profiles?.nickname),
     seller_reply: item.seller_reply,
     seller_replied_at: item.seller_replied_at,
     images: (item.review_images ?? []).map((image: any) => image.url),
