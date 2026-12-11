@@ -104,6 +104,7 @@ const menus: Menu[] = [
     roles: ["administrator"],
     items: [
       { name: "일반 문의 관리", to: "/system/inquiries", badgeKey: "unansweredInquiries" },
+      { name: "리뷰 신고 관리", to: "/system/review-reports", badgeKey: "pendingReviewReports" },
       { name: "공지사항 관리", to: "/system/notices" },
       { name: "플랫폼 설정", to: "/system/settings" },
     ],

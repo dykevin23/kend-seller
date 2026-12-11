@@ -30,6 +30,7 @@ export type AdminCounts = {
   pendingSellers: number;
   pendingSettlements: number;
   unansweredInquiries: number;
+  pendingReviewReports: number;
 };
 
 export type CommonCode = {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
 import { useFetcher, useSearchParams } from "react-router";
 import Content from "~/common/components/content";
 import Title from "~/common/components/title";
@@ -15,7 +14,6 @@ import {
   SelectValue,
 } from "~/common/components/ui/select";
 import { useAlert } from "~/hooks/useAlert";
-import { cn } from "~/lib/utils";
 import { formatNumber, formatKstDate } from "~/common/utils/format";
 import type { Route } from "./+types/review-list-page";
 import { makeSSRClient } from "~/supa-client";
@@ -26,6 +24,7 @@ import {
 } from "../queries";
 import { replyToReview, deleteReviewReply } from "../mutations";
 import { getSellerInfo } from "~/features/seller/queries";
+import { StarRow } from "../components/star-row";
 
 export const action = async ({ request }: Route.ActionArgs) => {
   const { client } = makeSSRClient(request);
@@ -259,24 +258,6 @@ export default function ReviewListPage({ loaderData }: Route.ComponentProps) {
   );
 }
 
-function StarRow({ rating }: { rating: number }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star
-          key={star}
-          className={cn(
-            "h-4 w-4",
-            star <= rating
-              ? "fill-amber-400 text-amber-400"
-              : "fill-none text-muted-foreground"
-          )}
-        />
-      ))}
-    </div>
-  );
-}
-
 function ReviewCard({ review }: { review: ReviewListItem }) {
   const { confirm } = useAlert();
   const fetcher = useFetcher();
@@ -337,6 +318,13 @@ function ReviewCard({ review }: { review: ReviewListItem }) {
           {review.product_name} ({review.product_code})
         </span>
       </div>
+
+      {review.hidden_at && (
+        <p className="mt-2 rounded-md bg-warning-background px-3 py-2 text-xs text-warning">
+          숨김 처리됨 — {review.hidden_reason ?? "운영 정책에 따라 숨겨진 리뷰입니다."}
+          <span className="ml-1 text-muted-foreground">(구매자에게 노출되지 않습니다)</span>
+        </p>
+      )}
 
       <p className="mt-2 whitespace-pre-wrap text-sm">{review.content}</p>
 

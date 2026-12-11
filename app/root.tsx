@@ -24,6 +24,7 @@ import { AlertProvider, useAlert } from "./hooks/useAlert";
 import { getSellerInfo, getPendingSellerCount } from "./features/seller/queries";
 import { getPendingSettlementCount } from "./features/settlements/queries";
 import { getUnansweredGeneralInquiryCount } from "./features/inquiries/queries";
+import { getPendingReviewReportCount } from "./features/reviews/queries";
 import type { RootLoaderData } from "./hooks/useRootData";
 import { LoadingOverlay } from "./common/components/ui/spinner";
 
@@ -94,11 +95,15 @@ export const loader = async ({
               getPendingSellerCount(client),
               getPendingSettlementCount(client),
               getUnansweredGeneralInquiryCount(client),
-            ]).then(([pendingSellers, pendingSettlements, unansweredInquiries]) => ({
-              pendingSellers,
-              pendingSettlements,
-              unansweredInquiries,
-            }))
+              getPendingReviewReportCount(client),
+            ]).then(
+              ([pendingSellers, pendingSettlements, unansweredInquiries, pendingReviewReports]) => ({
+                pendingSellers,
+                pendingSettlements,
+                unansweredInquiries,
+                pendingReviewReports,
+              })
+            )
           : null;
 
       return { user, profile, seller, adminCounts };

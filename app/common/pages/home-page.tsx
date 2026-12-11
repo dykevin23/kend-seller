@@ -43,7 +43,10 @@ import {
   getSellerInquiryStats,
   getUnansweredGeneralInquiryCount,
 } from "~/features/inquiries/queries";
-import { getSellerReviewStats } from "~/features/reviews/queries";
+import {
+  getSellerReviewStats,
+  getPendingReviewReportCount,
+} from "~/features/reviews/queries";
 import {
   getSellerSettlementSummary,
   getAdminSettlementSummary,
@@ -106,6 +109,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       newSellerCount,
       settlementSummary,
       unansweredInquiries,
+      pendingReviewReports,
       platformTrend,
       catalogStats,
     ] = await Promise.all([
@@ -113,6 +117,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       getSellerSignupCountThisMonth(client),
       getAdminSettlementSummary(client),
       getUnansweredGeneralInquiryCount(client),
+      getPendingReviewReportCount(client),
       getPlatformSalesTrend(client, { trendDays: TREND_DAYS }),
       getPlatformCatalogStats(client),
     ]);
@@ -123,6 +128,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       newSellerCount,
       settlementSummary,
       unansweredInquiries,
+      pendingReviewReports,
       platformTrend,
       catalogStats,
     };
@@ -397,6 +403,7 @@ function AdminDashboard({
   newSellerCount,
   settlementSummary,
   unansweredInquiries,
+  pendingReviewReports,
   platformTrend,
   catalogStats,
 }: AdminDashboardProps) {
@@ -423,7 +430,7 @@ function AdminDashboard({
       )}
 
       <SectionLabel>처리 필요</SectionLabel>
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <KpiTile
           label="승인 대기 판매자"
           value={`${formatNumber(sellerStatusCounts.pending)}건`}
@@ -444,6 +451,13 @@ function AdminDashboard({
           note="판매자/상품과 무관한 문의"
           tone={unansweredInquiries > 0 ? "danger" : "default"}
           to="/system/inquiries?status=pending"
+        />
+        <KpiTile
+          label="신고된 리뷰"
+          value={`${formatNumber(pendingReviewReports)}건`}
+          note="처리 대기 신고가 있는 리뷰"
+          tone={pendingReviewReports > 0 ? "danger" : "default"}
+          to="/system/review-reports"
         />
         <KpiTile
           label="이번달 신규 판매자"

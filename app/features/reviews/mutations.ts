@@ -60,3 +60,24 @@ export const deleteReviewReply = async (
   if (error) return { success: false, error: error.message };
   return { success: true };
 };
+
+// 관리자 리뷰 숨김/해제 — reviews.hidden_at 직접 수정 권한이 없어 RPC만 사용
+// 숨김: 대기 신고 → HIDDEN 정리 + 작성자 알림 / 해제: 대기 신고 → DISMISSED 정리
+export const setReviewHidden = async (
+  client: SupabaseClient<Database>,
+  { reviewId, hidden, reason }: { reviewId: string; hidden: boolean; reason?: string }
+) => {
+  const trimmedReason = reason?.trim() ?? "";
+  if (hidden && !trimmedReason) {
+    return { success: false, error: "숨김 사유를 입력해주세요." };
+  }
+
+  const { error } = await client.rpc("admin_set_review_hidden", {
+    p_review_id: reviewId,
+    p_hidden: hidden,
+    ...(hidden ? { p_reason: trimmedReason.slice(0, 200) } : {}),
+  });
+
+  if (error) return { success: false, error: error.message };
+  return { success: true };
+};
