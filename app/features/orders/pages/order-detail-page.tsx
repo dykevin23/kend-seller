@@ -24,6 +24,7 @@ import {
   normalizeTrackingNumber,
   STALLED_IN_TRANSIT_DAYS,
   isStalledInTransit,
+  CANCELLED_BY_LABELS,
 } from "../constrants";
 import { COURIER_COMPANIES } from "~/features/products/constrants";
 import type { Route } from "./+types/order-detail-page";
@@ -31,6 +32,7 @@ import { makeSSRClient } from "~/supa-client";
 import { getSellerOrderDetail } from "../queries";
 import { updateOrderStatus, markOrderShipped } from "../mutations";
 import { getSellerInfo } from "~/features/seller/queries";
+import { CancelReasonDialog } from "../components/cancel-reason-dialog";
 
 const ALLOWED_TRANSITIONS: Record<string, string[]> = {
   pending: ["confirmed", "cancelled"],
@@ -79,11 +81,22 @@ export const action = async ({ request, params }: Route.ActionArgs) => {
   }
 
   const status = formData.get("status") as string;
-  const result = await updateOrderStatus(client, {
-    orderIds: [order.id],
-    sellerId: seller.id,
-    status,
-  });
+  const cancelReason = (formData.get("cancelReason") as string | null) ?? null;
+  if (status === "cancelled" && !cancelReason?.trim()) {
+    return { success: false, error: "취소 사유를 입력해주세요." };
+  }
+
+  let result;
+  try {
+    result = await updateOrderStatus(client, {
+      orderIds: [order.id],
+      sellerId: seller.id,
+      status,
+      cancelReason,
+    });
+  } catch {
+    return { success: false, error: "상태 변경에 실패했습니다." };
+  }
 
   if (result.updatedCount === 0) {
     return { success: false, error: "현재 상태에서는 변경할 수 없습니다." };
@@ -118,6 +131,7 @@ export default function OrderDetailPage({
   const [courier, setCourier] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingError, setTrackingError] = useState("");
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
   if (!order) {
     return (
@@ -181,6 +195,10 @@ export default function OrderDetailPage({
   };
 
   const handleStatusChange = (status: string, label: string) => {
+    if (status === "cancelled") {
+      setCancelDialogOpen(true);
+      return;
+    }
     confirm({
       title: "주문 상태 변경",
       message: `이 주문을 "${label}" 상태로 변경하시겠습니까?`,
@@ -220,7 +238,55 @@ export default function OrderDetailPage({
             ))}
           </div>
         )}
+        {fetcher.data?.error && (
+          <p className="text-sm text-destructive mt-2">{fetcher.data.error}</p>
+        )}
+        <CancelReasonDialog
+          open={cancelDialogOpen}
+          onOpenChange={setCancelDialogOpen}
+          orderCount={1}
+          onConfirm={(cancelReason) =>
+            fetcher.submit({ status: "cancelled", cancelReason }, { method: "post" })
+          }
+        />
       </Card>
+
+      {order.status === "cancelled" && (
+        <Card>
+          <h2 className="text-xl font-bold">취소 정보</h2>
+          <InfoRow
+            label="취소 주체"
+            value={
+              order.cancelled_by
+                ? (CANCELLED_BY_LABELS[order.cancelled_by] ?? order.cancelled_by)
+                : "-"
+            }
+          />
+          <Separator />
+          <InfoRow label="취소 사유" value={order.cancel_reason ?? "-"} />
+          <Separator />
+          <InfoRow
+            label="환불 상태"
+            value={
+              order.refunded_at ? (
+                <span>
+                  환불 완료 (
+                  {new Date(order.refunded_at).toLocaleString("ko-KR", {
+                    timeZone: "Asia/Seoul",
+                  })}
+                  )
+                </span>
+              ) : order.refund_error ? (
+                <span className="text-destructive">
+                  환불 실패 ({order.refund_error})
+                </span>
+              ) : (
+                <span className="text-muted-foreground">환불 처리 중</span>
+              )
+            }
+          />
+        </Card>
+      )}
 
       {order.status === "preparing" && (
         <Card>
@@ -395,7 +461,7 @@ export default function OrderDetailPage({
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center">
       <Label className="w-32 shrink-0 text-muted-foreground">{label}</Label>

@@ -133,6 +133,10 @@ export interface OrderDetail {
   shipping_fee: number;
   total_amount: number;
   created_at: string;
+  cancelled_by: string | null;
+  cancel_reason: string | null;
+  refunded_at: string | null;
+  refund_error: string | null;
   items: Array<{
     id: string;
     product_name: string;
@@ -183,6 +187,10 @@ export const getSellerOrderDetail = async (
       shipping_fee,
       total_amount,
       created_at,
+      cancelled_by,
+      cancel_reason,
+      refunded_at,
+      refund_error,
       order_items (
         id, product_name, sku_code, options, main_image, quantity, subtotal
       ),
@@ -219,6 +227,10 @@ export const getSellerOrderDetail = async (
     shipping_fee: data.shipping_fee,
     total_amount: data.total_amount,
     created_at: data.created_at,
+    cancelled_by: data.cancelled_by,
+    cancel_reason: data.cancel_reason,
+    refunded_at: data.refunded_at,
+    refund_error: data.refund_error,
     items: data.order_items || [],
     order_group: {
       recipient_name: group.recipient_name,

@@ -40,6 +40,7 @@ import {
 } from "../queries";
 import { updateOrderStatus } from "../mutations";
 import { getSellerInfo } from "~/features/seller/queries";
+import { CancelReasonDialog } from "../components/cancel-reason-dialog";
 
 const ITEMS_PER_PAGE = 10;
 const TREND_DAYS = 30;
@@ -52,6 +53,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
   if (intent === "updateStatus") {
     const orderIds = JSON.parse(formData.get("orderIds") as string);
     const status = formData.get("status") as string;
+    const cancelReason = (formData.get("cancelReason") as string | null) ?? null;
+    if (status === "cancelled" && !cancelReason?.trim()) {
+      return { success: false, error: "취소 사유를 입력해주세요." };
+    }
 
     const seller = await getSellerInfo(client);
     if (!seller) {
@@ -63,6 +68,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
         orderIds,
         sellerId: seller.id,
         status,
+        cancelReason,
       });
       return { success: true, ...result };
     } catch (error) {
@@ -130,6 +136,20 @@ export default function OrderListPage({ loaderData }: Route.ComponentProps) {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<string>("");
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+
+  const handleBulkCancel = (cancelReason: string) => {
+    fetcher.submit(
+      {
+        intent: "updateStatus",
+        orderIds: JSON.stringify(Array.from(selectedIds)),
+        status: "cancelled",
+        cancelReason,
+      },
+      { method: "POST" }
+    );
+    setSelectedIds(new Set());
+  };
 
   const selectedOrders = orders.filter((o) => selectedIds.has(o.id));
   const selectedStatuses = new Set(selectedOrders.map((o) => o.status));
@@ -168,6 +188,11 @@ export default function OrderListPage({ loaderData }: Route.ComponentProps) {
   const handleBulkStatusChange = (newStatus: string) => {
     if (selectedIds.size === 0) {
       setBulkStatus("");
+      return;
+    }
+
+    if (newStatus === "cancelled") {
+      setCancelDialogOpen(true);
       return;
     }
 
@@ -300,6 +325,15 @@ export default function OrderListPage({ loaderData }: Route.ComponentProps) {
                 ))}
               </SelectContent>
             </Select>
+            <CancelReasonDialog
+              open={cancelDialogOpen}
+              onOpenChange={(open) => {
+                setCancelDialogOpen(open);
+                if (!open) setBulkStatus("");
+              }}
+              orderCount={selectedIds.size}
+              onConfirm={handleBulkCancel}
+            />
           </div>
         </div>
 

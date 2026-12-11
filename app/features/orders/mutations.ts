@@ -21,10 +21,20 @@ export const updateOrderStatus = async (
     orderIds,
     sellerId,
     status,
-  }: { orderIds: string[]; sellerId: string; status: string }
+    cancelReason,
+  }: {
+    orderIds: string[];
+    sellerId: string;
+    status: string;
+    cancelReason?: string | null;
+  }
 ): Promise<UpdateOrderStatusResult> => {
   if (orderIds.length === 0) {
     return { updatedCount: 0, skippedCount: 0 };
+  }
+  const trimmedReason = cancelReason?.trim() ?? "";
+  if (status === "cancelled" && !trimmedReason) {
+    throw new Error("취소 사유를 입력해주세요.");
   }
 
   const { data: owned, error: fetchError } = await client
@@ -47,6 +57,10 @@ export const updateOrderStatus = async (
   const updatePayload: Record<string, unknown> = { status };
   if (status === "confirmed") {
     updatePayload.confirmed_at = new Date().toISOString();
+  }
+  // 판매자 취소 사유 — cancelled_by(SELLER)·환불은 DB 트리거가 처리
+  if (status === "cancelled") {
+    updatePayload.cancel_reason = trimmedReason.slice(0, 200);
   }
 
   const { error: updateError } = await client

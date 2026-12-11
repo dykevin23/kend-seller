@@ -28,6 +28,23 @@ export const ORDER_STATUS_ACTIONS = [
   { label: "취소", value: "cancelled" },
 ] as const;
 
+// 판매자 취소 사유 선택지 — 선택한 라벨 그대로 orders.cancel_reason에 저장
+export const SELLER_CANCEL_REASON_OTHER = "기타(직접 입력)";
+export const SELLER_CANCEL_REASONS = [
+  "품절",
+  "판매 불가(상품 문제)",
+  "배송 불가 지역",
+  "구매자 요청",
+  SELLER_CANCEL_REASON_OTHER,
+] as const;
+
+// orders.cancelled_by 라벨 (DB 트리거가 기록)
+export const CANCELLED_BY_LABELS: Record<string, string> = {
+  BUYER: "구매자",
+  SELLER: "판매자",
+  SYSTEM: "자동취소",
+};
+
 // deliveries.status 라벨 (스마트택배 폴링으로 in_transit/delivered까지 갱신됨)
 export const DELIVERY_STATUS_LABELS: Record<string, string> = {
   pending: "배송준비중",
