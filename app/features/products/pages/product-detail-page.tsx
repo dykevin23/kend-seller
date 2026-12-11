@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "~/common/components/ui/table";
 import { useEffect, useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import ProductImageCard from "../components/product-image-card";
 import type { Route } from "./+types/product-detail-page";
 import ProductDeliveryCard from "../components/product-delivery-card";
@@ -322,12 +323,13 @@ export default function ProductDetailPage({
 }: Route.ComponentProps) {
   const { product, addressList, categories, systemOptions } = loaderData;
   const navigate = useNavigate();
+  const { notice } = useAlert();
 
   useEffect(() => {
     if (actionData?.ok) {
-      alert("상품 수정이 완료되었습니다.");
+      notice("상품 수정이 완료되었습니다.", { title: "상품 수정" });
     } else if (actionData?.error) {
-      alert(actionData.error);
+      notice(actionData.error, { title: "상품 수정 실패" });
     }
   }, [actionData]);
 

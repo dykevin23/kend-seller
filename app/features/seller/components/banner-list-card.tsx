@@ -1,4 +1,5 @@
 import { ArrowUp, ArrowDown, X } from "lucide-react";
+import { useAlert } from "~/hooks/useAlert";
 import { useFetcher, useRevalidator } from "react-router";
 import Card from "~/common/components/card";
 import { Button } from "~/common/components/ui/button";
@@ -20,6 +21,7 @@ interface BannerListCardProps {
 }
 
 export default function BannerListCard({ banners }: BannerListCardProps) {
+  const { notice, confirm } = useAlert();
   const fetcher = useFetcher();
   const revalidator = useRevalidator();
 
@@ -66,9 +68,16 @@ export default function BannerListCard({ banners }: BannerListCardProps) {
     revalidator.revalidate();
   };
 
-  const handleDelete = async (bannerId: string, imageUrl: string) => {
-    if (!confirm("배너를 삭제하시겠습니까?")) return;
+  const handleDelete = (bannerId: string, imageUrl: string) => {
+    confirm({
+      title: "배너 삭제",
+      message: "배너를 삭제하시겠습니까?",
+      primaryButton: { label: "삭제", onClick: () => deleteBanner(bannerId, imageUrl) },
+      secondaryButton: { label: "취소", onClick: () => {} },
+    });
+  };
 
+  const deleteBanner = async (bannerId: string, imageUrl: string) => {
     try {
       await deleteSellerBanner(browserClient, imageUrl);
 
@@ -83,7 +92,7 @@ export default function BannerListCard({ banners }: BannerListCardProps) {
       revalidator.revalidate();
     } catch (error) {
       console.error("배너 삭제 실패:", error);
-      alert("배너 삭제에 실패했습니다.");
+      notice("배너 삭제에 실패했습니다.");
     }
   };
 

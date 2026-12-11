@@ -5,6 +5,7 @@ import ProductOptionCard, {
   type ProductOptionArrayProps,
 } from "../components/product-option-card";
 import { useState, useMemo, useEffect } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import ProductImageCard from "../components/product-image-card";
 import type { Route } from "./+types/submit-product-page";
 import ProductDeliveryCard from "../components/product-delivery-card";
@@ -291,6 +292,7 @@ export default function SubmitProductPage({
 }: Route.ComponentProps) {
   const { seller } = useRootData();
   const navigate = useNavigate();
+  const { notice } = useAlert();
   const [productOptions, setProductOptions] = useState<
     ProductOptionArrayProps[]
   >([]);
@@ -304,10 +306,12 @@ export default function SubmitProductPage({
   // 등록 완료 시 처리
   useEffect(() => {
     if (actionData?.ok) {
-      alert("상품 등록이 완료되었습니다.");
-      navigate("/products");
+      notice("상품 등록이 완료되었습니다.", {
+        title: "상품 등록",
+        onClose: () => navigate("/products"),
+      });
     } else if (actionData?.error) {
-      alert(actionData.error);
+      notice(actionData.error, { title: "상품 등록 실패" });
     }
   }, [actionData, navigate]);
 

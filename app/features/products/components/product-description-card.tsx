@@ -2,6 +2,7 @@ import Card from "~/common/components/card";
 import { Label } from "~/common/components/ui/label";
 import { Plus, X, Loader } from "lucide-react";
 import { useRef, useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import { Button } from "~/common/components/ui/button";
 import { browserClient } from "~/supa-client";
 import { uploadProductImage, getFileExtension, deleteProductImage } from "../storage";
@@ -22,6 +23,7 @@ export default function ProductDescriptionCard({
   images,
   setImages,
 }: ProductDescriptionCardProps) {
+  const { notice } = useAlert();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -60,7 +62,7 @@ export default function ProductDescriptionCard({
       setImages([...images, ...uploadedImages]);
     } catch (error) {
       console.error("이미지 업로드 실패:", error);
-      alert("이미지 업로드에 실패했습니다.");
+      notice("이미지 업로드에 실패했습니다.");
     } finally {
       setIsUploading(false);
     }
@@ -80,7 +82,7 @@ export default function ProductDescriptionCard({
         setImages(images.filter((_, i) => i !== index));
       } catch (error) {
         console.error("이미지 삭제 실패:", error);
-        alert("이미지 삭제에 실패했습니다.");
+        notice("이미지 삭제에 실패했습니다.");
       }
     }
   };

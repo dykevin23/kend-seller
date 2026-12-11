@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import Card from "~/common/components/card";
 import Select from "~/common/components/select";
 import TextField from "~/common/components/text-field";
@@ -41,6 +42,7 @@ export default function AddProductOptionCard({
   data,
   setData,
 }: AddProductOptionCardProps) {
+  const { notice } = useAlert();
   // 이미 등록된 옵션 키(예: 색상, 사이즈)에 새 값만 추가할 수 있게 한다.
   // 기존 SKU에 없던 새 옵션 축을 지금 추가하면 기존 SKU들은 그 축의 값이
   // 정의되지 않는 문제가 생기므로, 값 추가만 허용하고 축 추가는 막는다.
@@ -83,7 +85,7 @@ export default function AddProductOptionCard({
         alreadyQueued.includes(v)
     );
     if (duplicateValues.length > 0) {
-      alert(`이미 등록되어 있거나 추가 대기 중인 값입니다: ${duplicateValues.join(", ")}`);
+      notice(`이미 등록되어 있거나 추가 대기 중인 값입니다: ${duplicateValues.join(", ")}`);
     }
 
     const uniqueNewValues = values.filter((v) => !duplicateValues.includes(v));

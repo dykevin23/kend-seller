@@ -1,5 +1,6 @@
 import { Plus, Loader, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import { Button } from "~/common/components/ui/button";
 import { Label } from "~/common/components/ui/label";
 import { browserClient } from "~/supa-client";
@@ -14,6 +15,7 @@ export default function SellerLogoUpload({
   sellerCode,
   logoUrl,
 }: SellerLogoUploadProps) {
+  const { notice } = useAlert();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [currentUrl, setCurrentUrl] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export default function SellerLogoUpload({
       setCacheBuster(Date.now());
     } catch (error) {
       console.error("로고 업로드 실패:", error);
-      alert("로고 업로드에 실패했습니다.");
+      notice("로고 업로드에 실패했습니다.");
     } finally {
       setIsUploading(false);
       // input 초기화 (같은 파일 재선택 가능하도록)
@@ -58,7 +60,7 @@ export default function SellerLogoUpload({
       setHasImage(false);
     } catch (error) {
       console.error("로고 삭제 실패:", error);
-      alert("로고 삭제에 실패했습니다.");
+      notice("로고 삭제에 실패했습니다.");
     }
   };
 

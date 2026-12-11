@@ -1,5 +1,6 @@
 import { ImageIcon, Loader } from "lucide-react";
 import { useRef, useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import { useFetcher, useRevalidator } from "react-router";
 import Card from "~/common/components/card";
 import { Button } from "~/common/components/ui/button";
@@ -19,6 +20,7 @@ export default function BannerUploadArea({
   currentCount,
   maxBanners,
 }: BannerUploadAreaProps) {
+  const { notice } = useAlert();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export default function BannerUploadArea({
 
   const handleImageClick = () => {
     if (!canUpload) {
-      alert(`배너는 최대 ${maxBanners}개까지 등록 가능합니다.`);
+      notice(`배너는 최대 ${maxBanners}개까지 등록 가능합니다.`);
       return;
     }
     fileInputRef.current?.click();
@@ -60,7 +62,7 @@ export default function BannerUploadArea({
   const handleSubmit = async () => {
     if (!selectedFile) return;
     if (!title.trim()) {
-      alert("배너 제목을 입력해주세요.");
+      notice("배너 제목을 입력해주세요.");
       return;
     }
 
@@ -91,7 +93,7 @@ export default function BannerUploadArea({
       revalidator.revalidate();
     } catch (error) {
       console.error("배너 업로드 실패:", error);
-      alert("배너 업로드에 실패했습니다.");
+      notice("배너 업로드에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
     }

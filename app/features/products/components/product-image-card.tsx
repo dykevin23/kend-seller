@@ -9,6 +9,7 @@ import type { ProductOptionArrayProps } from "./product-option-card";
 import { Label } from "~/common/components/ui/label";
 import { Plus, X, Loader } from "lucide-react";
 import { useRef, useState } from "react";
+import { useAlert } from "~/hooks/useAlert";
 import DataGrid from "~/common/components/data-grid";
 import { Button } from "~/common/components/ui/button";
 import { browserClient } from "~/supa-client";
@@ -38,6 +39,7 @@ export default function ProductImageCard({
   additionalImages,
   setAdditionalImages,
 }: ProductImageCardProps) {
+  const { notice } = useAlert();
   const mainFileInputRef = useRef<HTMLInputElement>(null);
   const additionalFileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -48,7 +50,7 @@ export default function ProductImageCard({
 
   const handleAdditionalImg = () => {
     if (additionalImages.length >= MAX_ADDITIONAL_IMAGES) {
-      alert(`추가 이미지는 최대 ${MAX_ADDITIONAL_IMAGES}개까지 등록 가능합니다.`);
+      notice(`추가 이미지는 최대 ${MAX_ADDITIONAL_IMAGES}개까지 등록 가능합니다.`);
       return;
     }
     additionalFileInputRef.current?.click();
@@ -79,7 +81,7 @@ export default function ProductImageCard({
       setMainImage({ url, fileName });
     } catch (error) {
       console.error("이미지 업로드 실패:", error);
-      alert("이미지 업로드에 실패했습니다.");
+      notice("이미지 업로드에 실패했습니다.");
     } finally {
       setIsUploading(false);
     }
@@ -119,13 +121,13 @@ export default function ProductImageCard({
       setAdditionalImages([...additionalImages, ...uploadedImages]);
 
       if (files.length > remainingSlots) {
-        alert(
+        notice(
           `추가 이미지는 최대 ${MAX_ADDITIONAL_IMAGES}개까지 등록 가능합니다. ${remainingSlots}개만 추가되었습니다.`
         );
       }
     } catch (error) {
       console.error("이미지 업로드 실패:", error);
-      alert("이미지 업로드에 실패했습니다.");
+      notice("이미지 업로드에 실패했습니다.");
     } finally {
       setIsUploading(false);
     }
@@ -144,7 +146,7 @@ export default function ProductImageCard({
         setMainImage(undefined);
       } catch (error) {
         console.error("이미지 삭제 실패:", error);
-        alert("이미지 삭제에 실패했습니다.");
+        notice("이미지 삭제에 실패했습니다.");
       }
     }
   };
@@ -163,7 +165,7 @@ export default function ProductImageCard({
         setAdditionalImages(additionalImages.filter((_, i) => i !== index));
       } catch (error) {
         console.error("이미지 삭제 실패:", error);
-        alert("이미지 삭제에 실패했습니다.");
+        notice("이미지 삭제에 실패했습니다.");
       }
     }
   };

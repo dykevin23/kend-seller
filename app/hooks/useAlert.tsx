@@ -8,13 +8,25 @@ interface AlertsProps extends Omit<AlertProps, "open"> {}
 interface IAlert {
   alert: (props: AlertsProps) => string;
   confirm: (props: AlertsProps) => string;
+  /** 확인 버튼 하나짜리 안내 (브라우저 alert 대체) */
+  notice: (message: string, options?: { title?: string; onClose?: () => void }) => string;
   hideAlert: (key: string) => void;
   hideAlertAll: () => void;
 }
 
-const AlertContext: Context<IAlert> = createContext({
-  alert: (props: AlertsProps) => "",
-  confirm: (props: AlertsProps) => "",
+// AlertProvider 밖이거나(HMR로 Context가 새로 만들어진 경우 포함) 연결이 끊기면
+// 팝업이 조용히 안 뜨므로 개발 모드에서 경고를 남긴다
+const warnNoProvider = () => {
+  if (import.meta.env.DEV) {
+    console.warn("[useAlert] AlertProvider와 연결되지 않아 팝업을 띄우지 못했습니다. 새로고침해 주세요.");
+  }
+  return "";
+};
+
+const AlertContext: Context<IAlert> = createContext<IAlert>({
+  alert: warnNoProvider,
+  confirm: warnNoProvider,
+  notice: warnNoProvider,
   hideAlert: (key: string) => {},
   hideAlertAll: () => {},
 });
@@ -64,11 +76,22 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
     return newAlertKey;
   };
 
+  const handleNotice = (
+    message: string,
+    options?: { title?: string; onClose?: () => void }
+  ) =>
+    handleAlert({
+      title: options?.title ?? "알림",
+      message,
+      primaryButton: { label: "확인", onClick: () => options?.onClose?.() },
+    });
+
   return (
     <AlertContext.Provider
       value={{
         alert: handleAlert,
         confirm: handleAlert,
+        notice: handleNotice,
         hideAlert: () => "",
         hideAlertAll: () => {},
       }}
