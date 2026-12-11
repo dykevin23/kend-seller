@@ -8,7 +8,9 @@ import {
   ScrollRestoration,
   useLocation,
   useNavigate,
+  useFetchers,
   useNavigation,
+  useRevalidator,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -121,8 +123,22 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
   const { alert } = useAlert();
   const isAuth = !pathname.includes("/auth/");
+  const fetchers = useFetchers();
+  const revalidator = useRevalidator();
+  // 화면 이동 + fetcher 제출(승인·저장·삭제 등 버튼 동작, 제출 후 재조회 포함) + 수동 재조회
+  // fetcher.load(GET 조회)는 화면 안 부분 조회라 제외
+  // 재고관리(key "sku-*")는 행마다 저장 표시가 있고 연속 저장이 잦아 제외
+  const isFetcherSubmitting = fetchers.some(
+    (f) =>
+      f.state !== "idle" &&
+      !!f.formMethod &&
+      f.formMethod.toUpperCase() !== "GET" &&
+      !f.key.startsWith("sku-")
+  );
   const isLoading =
-    navigation.state === "loading" || navigation.state === "submitting";
+    navigation.state !== "idle" ||
+    isFetcherSubmitting ||
+    revalidator.state === "loading";
 
   console.log("### loaderData => ", loaderData);
   useEffect(() => {

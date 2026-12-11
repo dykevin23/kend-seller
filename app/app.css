@@ -146,3 +146,14 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* 전역 로딩 상단 진행 막대 (LoadingOverlay) */
+@keyframes progress {
+  0% { width: 0%; }
+  50% { width: 70%; }
+  100% { width: 95%; }
+}
+
+.animate-progress {
+  animation: progress 2s ease-out forwards;
+}
