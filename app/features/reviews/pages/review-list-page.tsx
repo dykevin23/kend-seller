@@ -284,6 +284,11 @@ function ReviewCard({ review }: { review: ReviewListItem }) {
   const [replyText, setReplyText] = useState(review.seller_reply ?? "");
 
   const isAnswered = !!review.seller_replied_at;
+  // 답변을 단 뒤에 구매자가 리뷰를 고친 경우 — 답변이 바뀐 내용과 안 맞을 수 있음
+  const isEditedAfterReply =
+    !!review.edited_at &&
+    !!review.seller_replied_at &&
+    new Date(review.edited_at) > new Date(review.seller_replied_at);
 
   const submitReply = () => {
     if (!replyText.trim()) return;
@@ -320,6 +325,11 @@ function ReviewCard({ review }: { review: ReviewListItem }) {
             <span className="text-xs text-muted-foreground">
               {formatKstDate(review.created_at)}
             </span>
+            {review.edited_at && (
+              <span className="text-xs text-muted-foreground">
+                · 수정됨 {formatKstDate(review.edited_at)}
+              </span>
+            )}
           </div>
           <StarRow rating={review.rating} />
         </div>
@@ -345,6 +355,11 @@ function ReviewCard({ review }: { review: ReviewListItem }) {
 
       {isAnswered && !isReplying && (
         <div className="mt-3 rounded-md bg-muted/30 p-3">
+          {isEditedAfterReply && (
+            <p className="mb-2 rounded-md bg-warning-background px-3 py-2 text-xs text-warning">
+              답변 등록 후 구매자가 리뷰를 수정했습니다. 답변 내용을 확인해주세요.
+            </p>
+          )}
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-muted-foreground">
               판매자 답변 · {review.seller_replied_at ? formatKstDate(review.seller_replied_at) : ""}

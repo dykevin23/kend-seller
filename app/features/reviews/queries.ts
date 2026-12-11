@@ -11,6 +11,7 @@ export interface ReviewListItem {
   rating: number;
   content: string;
   created_at: string;
+  edited_at: string | null;
   product_code: string;
   product_name: string;
   reviewer_nickname: string;
@@ -38,7 +39,7 @@ export const getSellerReviews = async (
     .from("reviews")
     .select(
       `
-      id, user_id, rating, content, created_at, seller_reply, seller_replied_at,
+      id, user_id, rating, content, created_at, edited_at, seller_reply, seller_replied_at,
       products!inner ( product_code, name, seller_id ),
       profiles ( nickname ),
       review_images ( url )
@@ -72,6 +73,7 @@ export const getSellerReviews = async (
     rating: item.rating,
     content: item.content,
     created_at: item.created_at,
+    edited_at: item.edited_at ?? null,
     product_code: item.products?.product_code ?? "-",
     product_name: item.products?.name ?? "-",
     reviewer_nickname: writerDisplayName(item.user_id, item.profiles?.nickname),
