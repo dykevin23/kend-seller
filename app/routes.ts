@@ -131,6 +131,11 @@ export default [
           "features/inquiries/pages/admin-inquiry-detail-page.tsx"
         ),
       ]),
+      // 약관 관리 (버전 관리)
+      ...prefix("legal", [
+        index("features/legal/pages/legal-list-page.tsx"),
+        route("/:documentId", "features/legal/pages/legal-edit-page.tsx"),
+      ]),
       // 리뷰 신고 관리
       route(
         "/review-reports",
