@@ -136,6 +136,8 @@ export default [
         index("features/legal/pages/legal-list-page.tsx"),
         route("/:documentId", "features/legal/pages/legal-edit-page.tsx"),
       ]),
+      // 운영 알림 (환불·결제 자동취소·배송조회 실패)
+      route("/ops-alerts", "features/ops/pages/ops-alert-list-page.tsx"),
       // 리뷰 신고 관리
       route(
         "/review-reports",

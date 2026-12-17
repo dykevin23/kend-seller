@@ -47,6 +47,7 @@ import {
   getSellerReviewStats,
   getPendingReviewReportCount,
 } from "~/features/reviews/queries";
+import { getOpenOpsAlertCount } from "~/features/ops/queries";
 import {
   getSellerSettlementSummary,
   getAdminSettlementSummary,
@@ -110,6 +111,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       settlementSummary,
       unansweredInquiries,
       pendingReviewReports,
+      openOpsAlerts,
       platformTrend,
       catalogStats,
     ] = await Promise.all([
@@ -118,6 +120,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       getAdminSettlementSummary(client),
       getUnansweredGeneralInquiryCount(client),
       getPendingReviewReportCount(client),
+      getOpenOpsAlertCount(client),
       getPlatformSalesTrend(client, { trendDays: TREND_DAYS }),
       getPlatformCatalogStats(client),
     ]);
@@ -129,6 +132,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       settlementSummary,
       unansweredInquiries,
       pendingReviewReports,
+      openOpsAlerts,
       platformTrend,
       catalogStats,
     };
@@ -404,6 +408,7 @@ function AdminDashboard({
   settlementSummary,
   unansweredInquiries,
   pendingReviewReports,
+  openOpsAlerts,
   platformTrend,
   catalogStats,
 }: AdminDashboardProps) {
@@ -430,7 +435,14 @@ function AdminDashboard({
       )}
 
       <SectionLabel>처리 필요</SectionLabel>
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <KpiTile
+          label="미해결 운영 알림"
+          value={`${formatNumber(openOpsAlerts)}건`}
+          note="환불·결제 취소·배송조회 실패"
+          tone={openOpsAlerts > 0 ? "danger" : "default"}
+          to="/system/ops-alerts"
+        />
         <KpiTile
           label="승인 대기 판매자"
           value={`${formatNumber(sellerStatusCounts.pending)}건`}

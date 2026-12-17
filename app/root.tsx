@@ -25,6 +25,7 @@ import { getSellerInfo, getPendingSellerCount } from "./features/seller/queries"
 import { getPendingSettlementCount } from "./features/settlements/queries";
 import { getUnansweredGeneralInquiryCount } from "./features/inquiries/queries";
 import { getPendingReviewReportCount } from "./features/reviews/queries";
+import { getOpenOpsAlertCount } from "./features/ops/queries";
 import type { RootLoaderData } from "./hooks/useRootData";
 import { LoadingOverlay } from "./common/components/ui/spinner";
 
@@ -96,12 +97,14 @@ export const loader = async ({
               getPendingSettlementCount(client),
               getUnansweredGeneralInquiryCount(client),
               getPendingReviewReportCount(client),
+              getOpenOpsAlertCount(client),
             ]).then(
-              ([pendingSellers, pendingSettlements, unansweredInquiries, pendingReviewReports]) => ({
+              ([pendingSellers, pendingSettlements, unansweredInquiries, pendingReviewReports, openOpsAlerts]) => ({
                 pendingSellers,
                 pendingSettlements,
                 unansweredInquiries,
                 pendingReviewReports,
+                openOpsAlerts,
               })
             )
           : null;

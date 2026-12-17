@@ -208,33 +208,6 @@ export type Database = {
           },
         ]
       }
-      apple_auth_tokens: {
-        Row: {
-          refresh_token: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          refresh_token: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          refresh_token?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "apple_auth_tokens_user_id_profiles_profile_id_fk"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
       carts: {
         Row: {
           created_at: string
@@ -897,6 +870,60 @@ export type Database = {
           },
         ]
       }
+      ops_alerts: {
+        Row: {
+          detail: string | null
+          first_at: string
+          id: string
+          kind: Database["public"]["Enums"]["ops_alert_kind"]
+          last_at: string
+          occurrences: number
+          order_number: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          target_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: string | null
+          first_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["ops_alert_kind"]
+          last_at?: string
+          occurrences?: number
+          order_number?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_id: string
+          title: string
+        }
+        Update: {
+          detail?: string | null
+          first_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["ops_alert_kind"]
+          last_at?: string
+          occurrences?: number
+          order_number?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          target_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_alerts_resolved_by_profiles_profile_id_fk"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       order_groups: {
         Row: {
           address: string
@@ -1157,6 +1184,54 @@ export type Database = {
             columns: ["seller_id"]
             isOneToOne: false
             referencedRelation: "seller_information_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_attempts: {
+        Row: {
+          amount: number | null
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          id: string
+          order_group_id: string | null
+          order_number: string
+          payment_key: string | null
+          result: Database["public"]["Enums"]["payment_attempt_result"]
+          stage: Database["public"]["Enums"]["payment_attempt_stage"]
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          order_group_id?: string | null
+          order_number: string
+          payment_key?: string | null
+          result: Database["public"]["Enums"]["payment_attempt_result"]
+          stage: Database["public"]["Enums"]["payment_attempt_stage"]
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          order_group_id?: string | null
+          order_number?: string
+          payment_key?: string | null
+          result?: Database["public"]["Enums"]["payment_attempt_result"]
+          stage?: Database["public"]["Enums"]["payment_attempt_stage"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_attempts_order_group_id_order_groups_id_fk"
+            columns: ["order_group_id"]
+            isOneToOne: false
+            referencedRelation: "order_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -2157,6 +2232,36 @@ export type Database = {
           },
         ]
       }
+      social_auth_tokens: {
+        Row: {
+          provider: Database["public"]["Enums"]["social_auth_provider"]
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          provider: Database["public"]["Enums"]["social_auth_provider"]
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          provider?: Database["public"]["Enums"]["social_auth_provider"]
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_auth_tokens_user_id_profiles_profile_id_fk"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       store_likes: {
         Row: {
           created_at: string
@@ -2532,6 +2637,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_resolve_ops_alert: {
+        Args: { p_alert_id: string; p_note: string }
+        Returns: undefined
+      }
       admin_send_marketing: {
         Args: { p_body: string; p_title: string; p_url?: string }
         Returns: number
@@ -2678,8 +2787,26 @@ export type Database = {
       my_seller_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       owns_order_group: { Args: { p_order_group_id: string }; Returns: boolean }
       owns_order_item: { Args: { p_order_item_id: string }; Returns: boolean }
+      raise_ops_alert: {
+        Args: {
+          p_detail?: string
+          p_kind: Database["public"]["Enums"]["ops_alert_kind"]
+          p_order_number?: string
+          p_target_id: string
+          p_title: string
+        }
+        Returns: string
+      }
       register_push_token: {
         Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      resolve_ops_alert: {
+        Args: {
+          p_kind: Database["public"]["Enums"]["ops_alert_kind"]
+          p_note?: string
+          p_target_id: string
+        }
         Returns: undefined
       }
       retry_push_notifications: {
@@ -2745,6 +2872,11 @@ export type Database = {
         | "inquiry_answered"
         | "review_hidden"
         | "marketing"
+      ops_alert_kind:
+        | "refund_failed"
+        | "return_refund_failed"
+        | "void_failed"
+        | "tracking_failed"
       order_cancelled_by: "BUYER" | "SELLER" | "SYSTEM"
       order_group_status:
         | "payment_in_progress"
@@ -2761,6 +2893,12 @@ export type Database = {
         | "shipped"
         | "delivered"
         | "cancelled"
+      payment_attempt_result: "success" | "failed"
+      payment_attempt_stage:
+        | "confirm"
+        | "status_check"
+        | "void"
+        | "fail_callback"
       payment_method_type:
         | "bank_transfer"
         | "credit_card"
@@ -2800,6 +2938,7 @@ export type Database = {
       settlement_status: "pending" | "paid"
       shipping_fee_bearer: "SELLER" | "PLATFORM"
       shipping_fee_type: "FREE" | "PAID" | "COD" | "CONDITIONAL"
+      social_auth_provider: "apple" | "naver"
       target_age_type: "BABY" | "KIDS"
       target_gender_type: "GIRL" | "BOY" | "UNISEX"
     }
@@ -2986,6 +3125,12 @@ export const Constants = {
         "review_hidden",
         "marketing",
       ],
+      ops_alert_kind: [
+        "refund_failed",
+        "return_refund_failed",
+        "void_failed",
+        "tracking_failed",
+      ],
       order_cancelled_by: ["BUYER", "SELLER", "SYSTEM"],
       order_group_status: [
         "payment_in_progress",
@@ -3003,6 +3148,13 @@ export const Constants = {
         "shipped",
         "delivered",
         "cancelled",
+      ],
+      payment_attempt_result: ["success", "failed"],
+      payment_attempt_stage: [
+        "confirm",
+        "status_check",
+        "void",
+        "fail_callback",
       ],
       payment_method_type: [
         "bank_transfer",
@@ -3048,6 +3200,7 @@ export const Constants = {
       settlement_status: ["pending", "paid"],
       shipping_fee_bearer: ["SELLER", "PLATFORM"],
       shipping_fee_type: ["FREE", "PAID", "COD", "CONDITIONAL"],
+      social_auth_provider: ["apple", "naver"],
       target_age_type: ["BABY", "KIDS"],
       target_gender_type: ["GIRL", "BOY", "UNISEX"],
     },

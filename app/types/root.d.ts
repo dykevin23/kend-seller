@@ -31,6 +31,7 @@ export type AdminCounts = {
   pendingSettlements: number;
   unansweredInquiries: number;
   pendingReviewReports: number;
+  openOpsAlerts: number;
 };
 
 export type CommonCode = {
