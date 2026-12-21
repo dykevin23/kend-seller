@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -62,7 +63,12 @@ export const products = pgTable("products", {
   status: SalesStatus().notNull().default("REGISTERED"),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+},
+  (table) => [
+    // 판매자 상품 목록 (seller_id로 조회)
+    index("products_seller_id_idx").on(table.seller_id),
+  ]
+);
 
 export const product_detail = pgTable("product_details", {
   id: uuid().primaryKey().defaultRandom(),
@@ -75,6 +81,7 @@ export const product_detail = pgTable("product_details", {
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+// 상품별 SKU 조회 (product_id로 조회)
 export const stockKeepings = pgTable("product_stock_keepings", {
   id: uuid().primaryKey().defaultRandom(),
   sku_code: text().notNull().unique(), // sku-1
@@ -88,7 +95,9 @@ export const stockKeepings = pgTable("product_stock_keepings", {
   status: SalesStatus().notNull().default("PREPARE"),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
+},
+  (table) => [index("product_stock_keepings_product_id_idx").on(table.product_id)]
+);
 
 export const product_options = pgTable("product_options", {
   id: uuid().primaryKey().defaultRandom(),

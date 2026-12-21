@@ -113,6 +113,13 @@
       "when": 1796005910674,
       "tag": "0015_awesome_ted_forrester",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797495914593,
+      "tag": "0016_old_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,17 @@ KEND-SELLER 판매자 관리자 웹의 주요 변경사항을 날짜별로 기�
 
 ---
 
+## 2026-12-21
+
+### [KEND-SELLER] 상품·SKU 조회 인덱스 추가 (마이그레이션 0016)
+
+- **배경**: kend가 주문·결제·배송·리뷰·문의 인덱스 15개를 0046으로 dev·운영에 적용(12-17)하면서, seller가 관리하는 테이블은 seller 마이그레이션으로 추가해 달라고 요청
+- `products(seller_id)` — 판매자 상품 목록, `product_stock_keepings(product_id)` — 상품별 SKU 조회. 스키마(`products/schema.ts`)에 선언 → 0016 생성(인덱스 2줄만 들어간 것 확인)
+- `products(main_category, sub_category)`는 추가 안 함 — kend·seller 코드 어디에서도 상품을 카테고리로 거르지 않음. 카테고리 필터가 생기면 그때 추가
+- **dev**: `.env`의 직접 호스트는 로컬에서 연결 안 돼 pooler(`aws-1-ap-northeast-2`)로 적용. `enable_seqscan=off` EXPLAIN에서 두 인덱스 사용 확인
+- **운영**: kend `.env.production`의 `PROD_DATABASE_URL`로 적용. drizzle 마이그레이션 기록을 kend와 같이 써서(78건) 0016 생성 시각이 kend 0046보다 늦은지 먼저 확인 → 0016만 적용(79건). EXPLAIN에서 두 인덱스 사용 확인
+  - 참고: EXPLAIN 비교값으로 `gen_random_uuid()`를 쓰면 매번 바뀌는 함수라 인덱스를 안 탐 → 고정 값으로 확인해야 함
+
 ## 2026-12-17
 
 ### [KEND-SELLER] 운영 알림 (관리자) + 배송조회 오류 코드 버그 수정
