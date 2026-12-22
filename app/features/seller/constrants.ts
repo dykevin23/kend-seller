@@ -4,7 +4,11 @@ export const ADDRESS_TYPES = [
 ] as const;
 
 export const MAX_BANNERS = 5;
-export const BANNER_ASPECT_RATIO = "7/3";
+// kend 스토어 목록 카드·스토어 상세 상단 노출 비율(5:2, object-cover 가운데 기준 잘림)
+// 화면 클래스(aspect-5/2)는 Tailwind가 문자열을 정적으로 읽어야 해서 컴포넌트에 직접 적는다
+export const BANNER_ASPECT_RATIO = "5/2";
+// 이 가로폭 미만이면 화면에서 흐리게 보일 수 있다는 경고만 띄운다(업로드는 허용)
+export const BANNER_MIN_WIDTH = 1000;
 
 export const BUSINESS_TYPES = [
   { label: "브랜드/제조사", value: "MANUFACTURER" },

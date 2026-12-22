@@ -98,7 +98,12 @@ export default function BannerListCard({ banners }: BannerListCardProps) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold mb-4">등록된 배너</h2>
+      <h2 className="text-lg font-bold mb-1">등록된 배너</h2>
+      <p className="text-sm text-muted-foreground mb-4">
+        스토어에 실제로 노출되는 5:2 비율로 표시됩니다. 기존 16:9 등 다른 비율의
+        배너는 위아래가 잘려 보일 수 있으니, 글자·로고가 잘렸다면 다시 등록해
+        주세요.
+      </p>
       <div className="flex flex-col gap-4">
         {banners.map((banner, index) => (
           <div
@@ -129,8 +134,8 @@ export default function BannerListCard({ banners }: BannerListCardProps) {
               </Button>
             </div>
 
-            {/* 배너 이미지 프리뷰 */}
-            <div className="w-48 shrink-0 aspect-7/3 overflow-hidden rounded border">
+            {/* 배너 이미지 프리뷰 — 실제 노출과 같은 5:2 + object-cover */}
+            <div className="w-60 shrink-0 aspect-5/2 overflow-hidden rounded border">
               <img
                 src={banner.image_url}
                 alt={banner.title}
