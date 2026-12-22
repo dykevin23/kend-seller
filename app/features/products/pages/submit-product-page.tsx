@@ -306,10 +306,18 @@ export default function SubmitProductPage({
   // 등록 완료 시 처리
   useEffect(() => {
     if (actionData?.ok) {
-      notice("상품 등록이 완료되었습니다.", {
-        title: "상품 등록",
-        onClose: () => navigate("/products"),
-      });
+      // 등록 직후엔 상품·옵션 모두 '준비중'이라 노출되지 않는다 — 다음 할 일을 바로 안내
+      notice(
+        "상품이 '준비중' 상태로 등록되었습니다. 아직 구매자에게 노출되지 않습니다.\n\n" +
+          "판매를 시작하려면\n" +
+          "1. 상품 목록에서 상품을 '판매중'으로 바꾸고\n" +
+          "2. 재고 관리에서 옵션을 '판매중'으로 바꾼 뒤 재고를 입력하세요.\n\n" +
+          "상품 목록의 '구매자 노출' 칸에서 노출 여부를 확인할 수 있습니다.",
+        {
+          title: "상품 등록 완료",
+          onClose: () => navigate("/products"),
+        }
+      );
     } else if (actionData?.error) {
       notice(actionData.error, { title: "상품 등록 실패" });
     }

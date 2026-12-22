@@ -28,6 +28,7 @@ import { getPendingReviewReportCount } from "./features/reviews/queries";
 import { getOpenOpsAlertCount } from "./features/ops/queries";
 import type { RootLoaderData } from "./hooks/useRootData";
 import { LoadingOverlay } from "./common/components/ui/spinner";
+import { CHANGE_PASSWORD_PATH, mustChangePassword } from "./lib/auth-flags";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -74,15 +75,25 @@ export const loader = async ({
   if (user) {
     const profile = await getUserById(client, { id: user.id });
     if (profile) {
+      const pathname = new URL(request.url).pathname;
+      // 로그아웃·비밀번호 변경 화면은 아래 강제 이동에서 제외(안 하면 무한 리다이렉트)
+      const isAccountPath =
+        pathname === CHANGE_PASSWORD_PATH || pathname === "/auth/logout";
+
+      // 관리자가 발급한 임시 비밀번호 계정은 새 비밀번호를 정하기 전까지 다른 화면 접근 불가
+      if (mustChangePassword(user) && !isAccountPath) {
+        return redirect(CHANGE_PASSWORD_PATH, { headers });
+      }
+
       // admin은 seller 정보가 필요없음
       const seller =
         profile.role === "seller" ? await getSellerInfo(client) : null;
 
       // seller는 승인(APPROVED) 전까지 정보 등록/조회 화면 외 접근 불가
       if (profile.role === "seller") {
-        const pathname = new URL(request.url).pathname;
         if (
           pathname !== "/seller/information/submit" &&
+          !isAccountPath &&
           (!seller || seller.status !== "APPROVED")
         ) {
           return redirect("/seller/information/submit", { headers });
@@ -111,8 +122,14 @@ export const loader = async ({
 
       return { user, profile, seller, adminCounts };
     } else {
-      await client.auth.signOut({ scope: "global" });
-      return redirect("/auth/login", { headers });
+      // 판매자·관리자가 아닌 계정(구매자 등)의 세션 — 로그아웃시키지 않고 비로그인으로 취급한다.
+      // 예전엔 signOut({ scope: "global" })라 구매자의 KEND 앱 세션까지 모든 기기에서 끊겼다.
+      // 로그인 화면에서 판매자 계정으로 로그인하면 세션이 교체된다.
+      const pathname = new URL(request.url).pathname;
+      if (!pathname.startsWith("/auth")) {
+        return redirect("/auth/login?reason=not-seller", { headers });
+      }
+      return { user: null, profile: null, seller: null, adminCounts: null };
     }
   } else {
     const url = new URL(request.url);

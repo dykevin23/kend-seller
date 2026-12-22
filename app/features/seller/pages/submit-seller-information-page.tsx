@@ -1,10 +1,5 @@
 import Card from "~/common/components/card";
 import Content from "~/common/components/content";
-import DaumPostCodeModal, {
-  type IAddressType,
-} from "~/common/components/daum-post-code-modal";
-import Select from "~/common/components/select";
-import TextField from "~/common/components/text-field";
 import Title from "~/common/components/title";
 import { Separator } from "~/common/components/ui/separator";
 import { Label } from "~/common/components/ui/label";
@@ -15,7 +10,6 @@ import { createHashtag } from "~/features/system/mutations";
 import { Form, useNavigation } from "react-router";
 import { Button } from "~/common/components/ui/button";
 import { useCallback, useState } from "react";
-import { z } from "zod";
 import { getLoggedInUserId } from "~/features/users/queries";
 import {
   createSellerInformation,
@@ -25,35 +19,18 @@ import {
 } from "../mutations";
 import { getSellerInfo, getSellerHashtags } from "../queries";
 import { getSellerLogoUrl } from "../storage";
-import { BUSINESS_TYPES, BANK_LIST } from "../constrants";
 import SellerLogoUpload from "../components/seller-logo-upload";
 import SellerHashtagInput from "../components/seller-hashtag-input";
 import SellerCsInfoFields, {
   csInfoSchema,
-  csInfoShape,
   isCsInfoMissing,
-  mailOrderSalesRefineOptions,
-  refineMailOrderSales,
 } from "../components/seller-cs-info-fields";
+import SellerStepIndicator from "../components/seller-step-indicator";
+import SellerInfoFields, {
+  sellerInfoSchema,
+} from "../components/seller-info-fields";
 
-const formSchema = z
-  .object({
-    bizrNo: z.string().length(10).nonempty(),
-    representativeName: z.string().min(2),
-    companyName: z.string().min(1),
-    zoneCode: z.string().max(6),
-    address: z.string(),
-    addressDetail: z.string(),
-    business: z.string(),
-    domain: z.string(),
-    bankName: z.string().nonempty("정산 계좌 은행을 선택해주세요"),
-    accountNumber: z
-      .string()
-      .regex(/^\d{8,20}$/, "계좌번호는 '-' 없이 숫자 8~20자리로 입력해주세요"),
-    accountHolderName: z.string().nonempty("예금주명을 입력해주세요"),
-    ...csInfoShape,
-  })
-  .refine(refineMailOrderSales, mailOrderSalesRefineOptions);
+const formSchema = sellerInfoSchema;
 
 export const action = async ({ request }: Route.ActionArgs) => {
   const formData = await request.formData();
@@ -308,13 +285,15 @@ function SellerPendingNotice({
   return (
     <Content className="space-y-4">
       <Title title="판매자 정보 관리" />
+      <SellerStepIndicator current={2} />
       <Card className="border-warning-border bg-warning-background">
         <h2 className="text-lg font-bold mb-2 text-warning">
           승인 대기 중입니다
         </h2>
         <p className="text-sm text-muted-foreground">
-          제출하신 업체 정보를 관리자가 확인하고 있습니다. 승인 완료 후
-          정상적으로 이용하실 수 있습니다.
+          제출하신 업체 정보를 관리자가 확인하고 있습니다. 승인이 끝나면 상품
+          등록·주문 관리 등 모든 메뉴를 이용할 수 있고, 반려되면 이 화면에서
+          사유를 확인하고 다시 제출할 수 있습니다.
         </p>
       </Card>
       <Card>
@@ -352,20 +331,22 @@ function SellerRegistrationForm({
   seller?: NonNullable<Route.ComponentProps["loaderData"]["seller"]>;
   intent: "register" | "resubmit";
 }) {
-  const [address, setAddress] = useState<IAddressType | undefined>(
-    seller
-      ? { zoneCode: seller.zone_code, address: seller.address, addressType: "" }
-      : undefined
-  );
-  const handleZoneCode = (data: IAddressType) => {
-    setAddress(data);
-  };
   const formErrors =
     actionData && "formErrors" in actionData ? actionData.formErrors : undefined;
 
   return (
     <Content className="space-y-4">
       <Title title={intent === "resubmit" ? "판매자 정보 관리" : "판매자 정보 입력"} />
+      <SellerStepIndicator current={1} rejected={intent === "resubmit"} />
+      {intent === "register" && (
+        <Card className="bg-muted/40">
+          <p className="text-sm text-muted-foreground">
+            판매를 시작하려면 사업자 정보·고객 문의 정보·정산 계좌를 입력하고
+            관리자 승인을 받아야 합니다. 승인 전에는 다른 메뉴를 이용할 수
+            없습니다. 정산 계좌는 승인 후 수정할 수 없으니 정확히 입력해주세요.
+          </p>
+        </Card>
+      )}
 
       {intent === "resubmit" && seller?.rejection_reason && (
         <Card className="border-destructive/30 bg-destructive/10">
@@ -382,133 +363,11 @@ function SellerRegistrationForm({
 
       <Form className="space-y-5" method="post">
         <input type="hidden" name="intent" value={intent} />
-        <Card>
-          <h2 className="text-xl font-bold">기본정보</h2>
-          <TextField
-            id="bizrNo"
-            name="bizrNo"
-            label="사업자 등록번호"
-            direction="row"
-            className="w-1/4"
-            defaultValue={seller?.bizr_no}
-          />
-          <Separator />
-          <TextField
-            id="representativeName"
-            name="representativeName"
-            label="대표자 명"
-            direction="row"
-            className="w-1/3"
-            defaultValue={seller?.representative_name}
-          />
-          <TextField
-            id="companyName"
-            name="companyName"
-            label="상호명"
-            direction="row"
-            className="w-1/3"
-            defaultValue={seller?.name}
-          />
-          <div className="flex flex-col gap-2">
-            <TextField
-              label="사업장 주소"
-              direction="row"
-              placeholder="우편번호"
-              className="w-1/4"
-              id="zoneCode"
-              name="zoneCode"
-              readOnly
-              value={address?.zoneCode}
-              outsideAdornment={
-                <DaumPostCodeModal onComplete={handleZoneCode} />
-              }
-            />
-
-            <TextField
-              id="address"
-              name="address"
-              label=""
-              direction="row"
-              placeholder="기본주소"
-              readOnly
-              className="w-2/3"
-              value={address?.address}
-            />
-            <TextField
-              id="addressDetail"
-              name="addressDetail"
-              label=""
-              direction="row"
-              placeholder="상세주소"
-              className="w-2/3"
-              defaultValue={seller?.address_detail}
-            />
-          </div>
-          <Select
-            id="business"
-            name="business"
-            label="비즈니스 형태"
-            options={BUSINESS_TYPES.map((type) => ({
-              label: type.label,
-              value: type.value,
-            }))}
-            direction="row"
-            className="w-1/4"
-            defaultValue={seller?.business}
-          />
-          <Select
-            id="domain"
-            name="domain"
-            label="대표 서비스"
-            options={loaderData.domains.map((domain) => ({
-              label: domain.name,
-              value: domain.id + "",
-            }))}
-            direction="row"
-            className="w-1/4"
-            defaultValue={seller?.domain_id ?? undefined}
-          />
-        </Card>
-        <Card>
-          <h2 className="text-xl font-bold">고객 문의 정보</h2>
-          <SellerCsInfoFields defaultValues={seller} errors={formErrors} />
-        </Card>
-        <Card>
-          <h2 className="text-xl font-bold">정산 계좌</h2>
-          <p className="px-4 text-xs text-muted-foreground">
-            매출 정산금을 지급받을 계좌입니다. 아직 계좌 실명 확인(1원 인증)은
-            지원하지 않아 입력하신 정보 그대로 저장되니, 정확히 입력해주세요.
-          </p>
-          <Select
-            id="bankName"
-            name="bankName"
-            label="은행"
-            options={BANK_LIST.map((bank) => ({
-              label: bank.label,
-              value: bank.value,
-            }))}
-            direction="row"
-            className="w-1/4"
-            defaultValue={seller?.bank_name ?? undefined}
-          />
-          <TextField
-            id="accountNumber"
-            name="accountNumber"
-            label="계좌번호"
-            direction="row"
-            className="w-1/3"
-            placeholder="'-' 없이 숫자만 입력"
-            defaultValue={seller?.account_number ?? undefined}
-          />
-          <TextField
-            id="accountHolderName"
-            name="accountHolderName"
-            label="예금주명"
-            direction="row"
-            className="w-1/4"
-            defaultValue={seller?.account_holder_name ?? undefined}
-          />
-        </Card>
+        <SellerInfoFields
+          domains={loaderData.domains}
+          seller={seller}
+          errors={formErrors}
+        />
         <div className="flex items-center justify-end gap-3">
           {formErrors && (
             <p className="text-sm text-destructive">

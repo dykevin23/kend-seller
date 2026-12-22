@@ -1,10 +1,14 @@
-import { Form, Link, redirect } from "react-router";
+import { Form, Link, redirect, useSearchParams } from "react-router";
 import TextField from "~/common/components/text-field";
 import { Button } from "~/common/components/ui/button";
 import { Separator } from "~/common/components/ui/separator";
 import type { Route } from "./+types/login-page";
 import { z } from "zod";
 import { makeSSRClient } from "~/supa-client";
+import { getUserById } from "~/features/users/queries";
+
+const NOT_SELLER_MESSAGE =
+  "판매자 계정이 아닙니다. 판매자 계정으로 로그인해주세요.";
 
 const formSchema = z.object({
   email: z.email(),
@@ -25,7 +29,8 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
   const { email, password } = data;
   const { client, headers } = makeSSRClient(request);
-  const { error: loginError } = await client.auth.signInWithPassword({
+  const { data: loginData, error: loginError } =
+    await client.auth.signInWithPassword({
     email,
     password,
   });
@@ -36,10 +41,26 @@ export const action = async ({ request }: Route.ActionArgs) => {
       loginError: loginError.message,
     };
   }
+
+  // 구매자 계정으로 로그인한 경우 — 방금 만든 이 세션만 정리(local)하고 안내
+  const profile = await getUserById(client, { id: loginData.user.id });
+  if (!profile) {
+    await client.auth.signOut({ scope: "local" });
+    return {
+      formErrors: null,
+      loginError: NOT_SELLER_MESSAGE,
+    };
+  }
   return redirect("/", { headers });
 };
 
 export default function LoginPage({ actionData }: Route.ComponentProps) {
+  // 구매자 세션으로 seller에 들어와 로그인 화면으로 넘어온 경우(root loader)
+  const [searchParams] = useSearchParams();
+  const reasonMessage =
+    !actionData && searchParams.get("reason") === "not-seller"
+      ? `현재 로그인된 계정은 ${NOT_SELLER_MESSAGE}`
+      : null;
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
@@ -67,6 +88,9 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
             />
             {actionData?.loginError && (
               <p className="text-sm text-destructive">{actionData.loginError}</p>
+            )}
+            {reasonMessage && (
+              <p className="text-sm text-destructive">{reasonMessage}</p>
             )}
           </div>
 

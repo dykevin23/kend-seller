@@ -112,6 +112,8 @@ const toCsInfoColumns = ({
 });
 
 // seller_code는 DB Trigger에서 자동 생성됨
+// status 생략 시 DB 기본값(PENDING) — 관리자 대리 등록은 "APPROVED"로 넣어 바로 승인한다
+// (RLS: 관리자는 다른 사용자 명의로 admin_sellers·admin_seller_members insert 가능)
 export const createSellerInformation = async (
   client: SupabaseClient<Database>,
   {
@@ -131,6 +133,7 @@ export const createSellerInformation = async (
     mailOrderSalesNumber,
     mailOrderSalesExempt,
     userId,
+    status,
   }: {
     bizrNo: string;
     companyName: string;
@@ -143,7 +146,7 @@ export const createSellerInformation = async (
     bankName: string;
     accountNumber: string;
     accountHolderName: string;
-  } & SellerCsInfo & { userId: string }
+  } & SellerCsInfo & { userId: string; status?: "APPROVED" }
 ) => {
   const { data: sellerData, error: sellerError } = await client
     .from("admin_sellers")
@@ -165,6 +168,7 @@ export const createSellerInformation = async (
         mailOrderSalesNumber,
         mailOrderSalesExempt,
       }),
+      ...(status ? { status } : {}),
     })
     .select("id, seller_code")
     .single();
@@ -177,7 +181,13 @@ export const createSellerInformation = async (
       user_id: userId,
     });
 
-  if (memberError) throw memberError;
+  if (memberError) {
+    // 연결 실패 시 주인 없는 판매자 행이 남지 않게 정리 — 판매자 본인은 delete 권한이 없어
+    // 실패할 수 있으나(관리자만 가능) 원래 오류를 그대로 던지는 게 우선
+    await client.from("admin_sellers").delete().eq("id", sellerData.id);
+    throw memberError;
+  }
+  return sellerData;
 };
 
 // 반려 후 재제출: 정보 갱신 + 상태를 PENDING으로 리셋

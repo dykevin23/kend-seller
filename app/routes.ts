@@ -115,6 +115,8 @@ export default [
       ...prefix("sellers", [
         index("features/seller/pages/seller-approval-list-page.tsx"),
         route("/post", "features/seller/pages/post-seller-approval-page.tsx"),
+        // 판매자 계정 발급(관리자 발급 가입 경로)
+        route("/new", "features/seller/pages/create-seller-account-page.tsx"),
       ]),
       // 플랫폼 설정
       route("/settings", "features/system/pages/platform-settings-page.tsx"),
@@ -159,5 +161,7 @@ export default [
     route("/login", "features/auth/pages/login-page.tsx"),
     route("/join", "features/auth/pages/join-page.tsx"),
     route("/logout", "features/auth/pages/logout-page.tsx"),
+    // 관리자 발급 계정의 첫 로그인 비밀번호 변경
+    route("/change-password", "features/auth/pages/change-password-page.tsx"),
   ]),
 ] satisfies RouteConfig;

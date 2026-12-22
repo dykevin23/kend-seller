@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams, useFetcher } from "react-router";
+import { Link, useNavigate, useSearchParams, useFetcher } from "react-router";
 import Content from "~/common/components/content";
 import Title from "~/common/components/title";
 import Card from "~/common/components/card";
@@ -28,6 +28,7 @@ import {
   SALES_STATUS,
   SALES_STATUS_BADGE_VARIANT,
   PRODUCT_STATUS_OPTIONS,
+  PRODUCT_STATUS_DESCRIPTION,
   LOW_STOCK_THRESHOLD,
 } from "../constrants";
 import { formatNumber } from "~/common/utils/format";
@@ -36,6 +37,8 @@ import { makeSSRClient } from "~/supa-client";
 import { getProducts, type ProductListItem } from "../queries";
 import { getSellerInfo } from "~/features/seller/queries";
 import { updateProductsStatus } from "../mutations";
+import InfoTip from "~/common/components/info-tip";
+import { EXPOSURE_RULE_TEXT } from "../exposure";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -76,7 +79,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   // 판매자 정보
   const seller = await getSellerInfo(client);
   if (!seller) {
-    return { products: [], total: 0, page, status, keyword };
+    return { products: [], total: 0, page, status, keyword, isFirstProduct: false };
   }
 
   // 상품 목록 조회
@@ -88,7 +91,10 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     limit: ITEMS_PER_PAGE,
   });
 
-  return { products, total, page, status, keyword };
+  // 필터 없이 0건 = 아직 상품을 하나도 등록하지 않은 판매자 → 첫 등록 안내
+  const isFirstProduct = total === 0 && !keyword && (!status || status === "ALL");
+
+  return { products, total, page, status, keyword, isFirstProduct };
 };
 
 export default function ProductListPage({ loaderData }: Route.ComponentProps) {
@@ -98,6 +104,7 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
     page,
     status: initialStatus,
     keyword: initialKeyword,
+    isFirstProduct,
   } = loaderData;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -170,7 +177,11 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
 
     confirm({
       title: "상태 변경",
-      message: `선택한 ${selectedIds.size}개 상품의 상태를 "${statusLabel}"(으)로 변경하시겠습니까?`,
+      message:
+        `선택한 ${selectedIds.size}개 상품의 상태를 "${statusLabel}"(으)로 변경하시겠습니까?` +
+        (newStatus === "SALE"
+          ? "\n\n옵션(SKU)도 '판매중'이고 재고가 있어야 구매자에게 노출됩니다. 변경 후 목록의 '구매자 노출' 칸에서 확인하세요."
+          : ""),
       primaryButton: {
         label: "변경",
         onClick: () => {
@@ -246,6 +257,18 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
             {selectedIds.size > 0 && `${selectedIds.size}개 선택됨`}
           </div>
           <div className="flex items-center gap-2">
+            <InfoTip
+              side="bottom"
+              content={
+                <span className="block space-y-1">
+                  {PRODUCT_STATUS_OPTIONS.map((option) => (
+                    <span key={option.value} className="block">
+                      <b>{option.label}</b> — {PRODUCT_STATUS_DESCRIPTION[option.value]}
+                    </span>
+                  ))}
+                </span>
+              }
+            />
             <Select
               value={bulkStatus}
               onValueChange={handleStatusChange}
@@ -289,6 +312,12 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
                 <TableHead className="text-center">지난 30일 판매량</TableHead>
                 <TableHead className="text-center">판매가</TableHead>
                 <TableHead className="text-center">상품상태</TableHead>
+                <TableHead className="text-center">
+                  <span className="inline-flex items-center gap-1">
+                    구매자 노출
+                    <InfoTip side="bottom" content={EXPOSURE_RULE_TEXT} />
+                  </span>
+                </TableHead>
                 <TableHead className="text-center">재고수량</TableHead>
               </TableRow>
             </TableHeader>
@@ -332,6 +361,19 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center">
+                      {product.exposure.visible ? (
+                        <Badge variant="success" className="mx-auto">
+                          노출 중
+                        </Badge>
+                      ) : (
+                        <InfoTip content={product.exposure.reason}>
+                          <Badge variant="neutral" className="mx-auto cursor-help">
+                            미노출
+                          </Badge>
+                        </InfoTip>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
                       {product.total_stock != null ? (
                         <span className="inline-flex items-center gap-1.5">
                           {formatNumber(product.total_stock)}
@@ -351,8 +393,21 @@ export default function ProductListPage({ loaderData }: Route.ComponentProps) {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
-                    조회된 상품이 없습니다.
+                  <TableCell colSpan={8} className="h-32 text-center">
+                    {isFirstProduct ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="font-medium">아직 등록된 상품이 없습니다.</p>
+                        <p className="text-sm text-muted-foreground">
+                          첫 상품을 등록해보세요. 등록한 상품은 '준비중'으로 시작하고,
+                          '판매중'으로 바꾸면 구매자에게 노출됩니다.
+                        </p>
+                        <Button asChild size="sm" className="mt-1">
+                          <Link to="/products/submit">상품 등록하기</Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      "조회된 상품이 없습니다."
+                    )}
                   </TableCell>
                 </TableRow>
               )}

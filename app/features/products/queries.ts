@@ -1,3 +1,4 @@
+import { getProductExposure, type ProductExposure } from "./exposure";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LOW_STOCK_THRESHOLD } from "./constrants";
 
@@ -11,6 +12,8 @@ export interface ProductListItem {
   min_sale_price: number | null;
   max_sale_price: number | null;
   total_stock: number | null;
+  // 구매자 노출 여부 + 미노출 이유(exposure.ts 규칙)
+  exposure: ProductExposure;
 }
 
 interface GetProductsParams {
@@ -38,7 +41,8 @@ export const getProducts = async (
       created_at,
       product_stock_keepings (
         sale_price,
-        stock
+        stock,
+        status
       )
     `,
       { count: "exact" }
@@ -80,6 +84,7 @@ export const getProducts = async (
       min_sale_price: prices.length > 0 ? Math.min(...prices) : null,
       max_sale_price: prices.length > 0 ? Math.max(...prices) : null,
       total_stock: stocks.length > 0 ? stocks.reduce((a: number, b: number) => a + b, 0) : null,
+      exposure: getProductExposure(product.status, skus),
     };
   });
 

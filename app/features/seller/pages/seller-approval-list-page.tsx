@@ -1,4 +1,5 @@
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { Button } from "~/common/components/ui/button";
 import Content from "~/common/components/content";
 import Title from "~/common/components/title";
 import {
@@ -13,21 +14,30 @@ import { makeSSRClient } from "~/supa-client";
 import { getAllSellers } from "../queries";
 import { SELLER_STATUS } from "../constrants";
 import SellerApprovalTable from "../components/seller-approval-table";
+import UnregisteredSellerAccounts from "../components/unregistered-seller-accounts";
+import { makeAdminClient, requireAdministrator } from "~/supa-admin-client.server";
+import { listSellerAccounts } from "../accounts.server";
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const { client } = makeSSRClient(request);
   const url = new URL(request.url);
   const status = url.searchParams.get("status") ?? "ALL";
 
-  const sellers = await getAllSellers(client, { status });
+  await requireAdministrator(client);
+  const [sellers, accounts] = await Promise.all([
+    getAllSellers(client, { status }),
+    listSellerAccounts(makeAdminClient()),
+  ]);
 
-  return { sellers, status };
+  return { sellers, status, accounts };
 };
 
 export default function SellerApprovalListPage({
   loaderData,
 }: Route.ComponentProps) {
-  const { sellers, status } = loaderData;
+  const { sellers, status, accounts } = loaderData;
+  // 정보 미등록 계정 = 관리자가 계정만 발급했거나, 직접 가입 후 정보를 아직 안 낸 판매자
+  const unregisteredAccounts = accounts.filter((account) => !account.sellerId);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const handleStatusChange = (nextStatus: string) => {
@@ -42,7 +52,12 @@ export default function SellerApprovalListPage({
 
   return (
     <Content className="space-y-4">
-      <Title title="판매자 승인 관리" />
+      <div className="flex items-center justify-between">
+        <Title title="판매자 승인 관리" />
+        <Button asChild>
+          <Link to="/system/sellers/new">판매자 계정 생성</Link>
+        </Button>
+      </div>
 
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-muted-foreground">상태</span>
@@ -61,7 +76,9 @@ export default function SellerApprovalListPage({
         </Select>
       </div>
 
-      <SellerApprovalTable sellers={sellers} />
+      <SellerApprovalTable sellers={sellers} accounts={accounts} />
+
+      <UnregisteredSellerAccounts accounts={unregisteredAccounts} />
     </Content>
   );
 }

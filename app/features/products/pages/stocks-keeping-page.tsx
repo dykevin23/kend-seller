@@ -30,6 +30,7 @@ import { getSellerStockKeepings, type StockKeepingItem } from "../queries";
 import { getSellerInfo } from "~/features/seller/queries";
 import { getSystemOptionsByDomain } from "~/features/system/queries";
 import { updateStockKeeping } from "../mutations";
+import { EXPOSURE_RULE_TEXT } from "../exposure";
 
 const ITEMS_PER_PAGE = 20;
 const SKU_STATUS_VALUES = new Set<string>(
@@ -133,6 +134,15 @@ export default function StocksKeepingPage({ loaderData }: Route.ComponentProps) 
       <Title title="재고 관리" />
 
       <div className="space-y-4">
+        {/* 옵션(SKU) 상태는 상품 상태와 따로 관리된다는 점을 안내 — 판매중 전환 누락이 잦음 */}
+        <Card className="bg-muted/40">
+          <p className="text-sm text-muted-foreground">
+            옵션(사이즈·색상 등)마다 판매상태가 따로 있습니다. 새로 등록한 옵션은
+            '준비중'으로 시작하니, 판매할 옵션은 '판매중'으로 바꾸고 재고를 입력해
+            주세요. {EXPOSURE_RULE_TEXT}
+          </p>
+        </Card>
+
         {/* 검색 필터 영역 */}
         <Card>
           <div className="flex items-center gap-4">

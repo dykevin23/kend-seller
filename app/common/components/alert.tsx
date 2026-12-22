@@ -30,7 +30,7 @@ export default function Alert({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{message}</AlertDialogDescription>
+          <AlertDialogDescription className="whitespace-pre-line">{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           {secondaryButton && (

@@ -25,6 +25,9 @@ import { formatNumber, formatKstDate } from "~/common/utils/format";
 import type { Route } from "./+types/home-page";
 import { makeSSRClient } from "~/supa-client";
 import { getUserById } from "~/features/users/queries";
+import { getSellerOnboarding } from "~/features/seller/onboarding";
+import StartChecklistCard from "~/features/seller/components/start-checklist-card";
+import WelcomeGuideDialog from "~/features/seller/components/welcome-guide-dialog";
 import {
   getSellerInfo,
   getSellerStatusCounts,
@@ -72,6 +75,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       reviewStats,
       settlementSummary,
       notices,
+      onboarding,
     ] = await Promise.all([
       getNewOrderCount(client, seller.id),
       getSellerOrderStatusCounts(client, seller.id, { days: TREND_DAYS }),
@@ -82,11 +86,13 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
       getSellerReviewStats(client, seller.id),
       getSellerSettlementSummary(client, seller.id),
       getVisibleNoticesForSeller(client, { limit: 3 }),
+      getSellerOnboarding(client, seller),
     ]);
 
     return {
       view: "seller" as const,
       seller,
+      onboarding,
       newOrderCount,
       orderStatusCounts,
       returnCancelCounts,
@@ -161,6 +167,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   const {
     seller,
+    onboarding,
     newOrderCount,
     orderStatusCounts,
     returnCancelCounts,
@@ -190,6 +197,14 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           상품 등록
         </Link>
       </div>
+
+      {/* 판매 시작 단계를 하나도 진행하지 않았으면 대시보드 진입마다 환영 안내 팝업 */}
+      {onboarding.steps.every((step) => !step.done) && (
+        <WelcomeGuideDialog sellerName={seller.name} steps={onboarding.steps} />
+      )}
+
+      {/* 첫 상품이 구매자에게 노출될 때까지 판매 시작 단계 안내 */}
+      {!onboarding.completed && <StartChecklistCard steps={onboarding.steps} />}
 
       {/* 2026-11-30 이전 승인 판매자는 고객 문의 정보(전자상거래법 판매자 정보)가 비어 있음 */}
       {isCsInfoMissing(seller) && (

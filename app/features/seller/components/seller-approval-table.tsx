@@ -24,6 +24,8 @@ import {
 import { useAlert } from "~/hooks/useAlert";
 import { SELLER_STATUS } from "../constrants";
 import { formatKstDate } from "~/common/utils/format";
+import type { SellerAccount } from "../accounts.server";
+import ResetPasswordDialog from "./reset-password-dialog";
 
 interface Seller {
   id: string;
@@ -42,6 +44,7 @@ interface Seller {
 
 interface SellerApprovalTableProps {
   sellers: Seller[];
+  accounts: SellerAccount[];
 }
 
 const STATUS_LABEL = Object.fromEntries(
@@ -56,7 +59,15 @@ const STATUS_BADGE_VARIANT: Record<Seller["status"], "warning" | "success" | "da
 
 export default function SellerApprovalTable({
   sellers,
+  accounts,
 }: SellerApprovalTableProps) {
+  const accountsBySeller = new Map<string, SellerAccount[]>();
+  for (const account of accounts) {
+    if (!account.sellerId) continue;
+    const list = accountsBySeller.get(account.sellerId) ?? [];
+    list.push(account);
+    accountsBySeller.set(account.sellerId, list);
+  }
   const fetcher = useFetcher();
   const revalidator = useRevalidator();
   const { confirm } = useAlert();
@@ -104,6 +115,7 @@ export default function SellerApprovalTable({
             <TableHead>판매자 코드</TableHead>
             <TableHead>상호명</TableHead>
             <TableHead>대표자</TableHead>
+            <TableHead>로그인 계정</TableHead>
             <TableHead>사업자등록번호</TableHead>
             <TableHead>고객 문의 연락처</TableHead>
             <TableHead>통신판매업 신고번호</TableHead>
@@ -119,6 +131,9 @@ export default function SellerApprovalTable({
               <TableCell>{seller.seller_code}</TableCell>
               <TableCell>{seller.name}</TableCell>
               <TableCell>{seller.representative_name}</TableCell>
+              <TableCell>
+                <AccountCell accounts={accountsBySeller.get(seller.id) ?? []} />
+              </TableCell>
               <TableCell>{seller.bizr_no}</TableCell>
               <TableCell>
                 {seller.cs_phone || seller.cs_email ? (
@@ -171,6 +186,25 @@ export default function SellerApprovalTable({
         </TableBody>
       </Table>
     </Card>
+  );
+}
+
+function AccountCell({ accounts }: { accounts: SellerAccount[] }) {
+  if (accounts.length === 0) {
+    return <span className="text-xs text-muted-foreground">-</span>;
+  }
+  return (
+    <div className="space-y-2">
+      {accounts.map((account) => (
+        <div key={account.userId} className="space-y-1 text-xs">
+          <p>{account.email}</p>
+          {account.mustChangePassword && (
+            <Badge variant="warning">비밀번호 변경 전</Badge>
+          )}
+          <ResetPasswordDialog userId={account.userId} label={account.email} />
+        </div>
+      ))}
+    </div>
   );
 }
 
