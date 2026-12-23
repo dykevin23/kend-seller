@@ -281,6 +281,7 @@ export interface ProductDetail {
   detail: {
     brand: string | null;
     maker: string | null;
+    size_notice_visible: boolean;
   } | null;
   // SKU 정보
   stock_keepings: Array<{
@@ -358,7 +359,8 @@ export const getProductById = async (
       created_at,
       product_details (
         brand,
-        maker
+        maker,
+        size_notice_visible
       ),
       product_stock_keepings (
         id,

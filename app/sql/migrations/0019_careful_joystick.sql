@@ -1,0 +1,1 @@
+ALTER TABLE "product_details" ADD COLUMN "size_notice_visible" boolean DEFAULT true NOT NULL;

@@ -134,6 +134,13 @@
       "when": 1798001499480,
       "tag": "0018_dapper_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798004897572,
+      "tag": "0019_careful_joystick",
+      "breakpoints": true
     }
   ]
 }

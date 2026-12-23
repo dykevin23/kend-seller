@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -77,6 +78,9 @@ export const product_detail = pgTable("product_details", {
   }),
   brand: text(),
   maker: text().notNull(),
+  // 사이즈표 아래 기본 안내 문구("디자인, 소재, 측정 방법에 따라 오차가 있을 수 있습니다.")를 kend에 보일지 —
+  // 판매자 사이즈표 이미지에 비슷한 문구가 이미 있으면 꺼서 중복을 피한다(패션 상품만 화면에서 설정)
+  size_notice_visible: boolean().notNull().default(true),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

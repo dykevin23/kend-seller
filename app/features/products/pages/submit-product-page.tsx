@@ -99,6 +99,11 @@ const formSchema = z.object({
       return [];
     }
   }),
+  // 사이즈표 카드(패션)에서만 넘어옴 — 없으면 undefined로 두고 DB 값을 건드리지 않는다
+  sizeNoticeVisible: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : val === "true")),
   sizeChartImages: z.string().optional().transform((val) => {
     try {
       return val ? (JSON.parse(val) as { url: string }[]) : [];
@@ -176,6 +181,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
       product_id: productId,
       brand: data.brand || null,
       maker: data.maker,
+      size_notice_visible: data.sizeNoticeVisible,
     });
 
     // 3. 상품 옵션 및 재고정보 저장

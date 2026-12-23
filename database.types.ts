@@ -1449,6 +1449,7 @@ export type Database = {
           id: string
           maker: string
           product_id: string | null
+          size_notice_visible: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -1458,6 +1459,7 @@ export type Database = {
           id?: string
           maker: string
           product_id?: string | null
+          size_notice_visible?: boolean
           updated_at?: string
         }
         Update: {
@@ -1466,6 +1468,7 @@ export type Database = {
           id?: string
           maker?: string
           product_id?: string | null
+          size_notice_visible?: boolean
           updated_at?: string
         }
         Relationships: [

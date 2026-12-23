@@ -46,6 +46,7 @@ export const createProductDetail = async (
     product_id: string;
     brand: string | null;
     maker: string;
+    size_notice_visible?: boolean;
   }
 ) => {
   const { error } = await client.from("product_details").insert({
@@ -197,13 +198,17 @@ export const updateProduct = async (
 export const updateProductDetail = async (
   client: SupabaseClient,
   productId: string,
-  data: { brand: string | null; maker: string }
+  data: { brand: string | null; maker: string; size_notice_visible?: boolean }
 ) => {
   const { error } = await client
     .from("product_details")
     .update({
       brand: data.brand ? nfc(data.brand) : null,
       maker: nfc(data.maker),
+      // 사이즈표 카드가 없는 화면(패션 아님)에서는 값이 안 넘어오므로 건드리지 않는다
+      ...(data.size_notice_visible !== undefined && {
+        size_notice_visible: data.size_notice_visible,
+      }),
     })
     .eq("product_id", productId);
   if (error) throw error;

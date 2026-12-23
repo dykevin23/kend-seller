@@ -80,6 +80,11 @@ const formSchema = z.object({
         return [];
       }
     }),
+  // 사이즈표 카드(패션)에서만 넘어옴 — 없으면 undefined로 두고 DB 값을 건드리지 않는다
+  sizeNoticeVisible: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : val === "true")),
   sizeChartImages: z
     .string()
     .optional()
@@ -169,6 +174,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
     await updateProductDetail(client, productId, {
       brand: data.brand || null,
       maker: data.maker,
+      size_notice_visible: data.sizeNoticeVisible,
     });
 
     // 기존 SKU의 가격·재고 수정/삭제는 이 화면에서 다루지 않음(별도
@@ -512,6 +518,7 @@ export default function ProductDetailPage({
             storageFolder={product.storage_folder}
             images={sizeChartImages}
             setImages={setSizeChartImages}
+            defaultNoticeVisible={product.detail?.size_notice_visible ?? true}
           />
         )}
 

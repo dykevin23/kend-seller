@@ -1,11 +1,15 @@
 import Card from "~/common/components/card";
 import { Label } from "~/common/components/ui/label";
+import { Checkbox } from "~/common/components/ui/checkbox";
 import { Plus, X, Loader } from "lucide-react";
 import { useRef, useState } from "react";
 import { useAlert } from "~/hooks/useAlert";
 import { Button } from "~/common/components/ui/button";
 import { browserClient } from "~/supa-client";
 import { uploadProductImage, getFileExtension } from "../storage";
+
+// kend 상품 상세 사이즈 영역 아래에 붙는 기본 안내 문구(kend와 같은 문구)
+export const SIZE_NOTICE_TEXT = "디자인, 소재, 측정 방법에 따라 오차가 있을 수 있습니다.";
 
 export interface SizeChartImage {
   url: string;
@@ -23,12 +27,15 @@ export default function ProductSizeChartCard({
   storageFolder,
   images,
   setImages,
+  defaultNoticeVisible = true,
 }: {
   storageFolder: string;
   images: SizeChartImage[];
   setImages: (images: SizeChartImage[]) => void;
+  defaultNoticeVisible?: boolean;
 }) {
   const { notice } = useAlert();
+  const [noticeVisible, setNoticeVisible] = useState(defaultNoticeVisible);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -125,6 +132,32 @@ export default function ProductSizeChartCard({
             ))}
           </div>
         )}
+
+        {/* 기본 안내 문구 표시 여부 — 체크 해제 시 kend 사이즈 영역에서 문구를 숨긴다 */}
+        <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5">
+          {/* 기본 체크박스는 배경 투명·옅은 테두리라 해제 상태가 잘 안 보여 진하게 */}
+          <Checkbox
+            id="sizeNoticeVisibleCheck"
+            className="mt-0.5 size-[18px] border-muted-foreground/60 bg-card"
+            checked={noticeVisible}
+            onCheckedChange={(checked) => setNoticeVisible(checked === true)}
+          />
+          <div className="space-y-0.5">
+            <Label htmlFor="sizeNoticeVisibleCheck" className="text-sm">
+              사이즈표 아래에 기본 안내 문구 표시
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              “{SIZE_NOTICE_TEXT}” — 사이즈표 이미지에 비슷한 문구가 이미 있다면
+              체크를 해제하세요.
+            </p>
+          </div>
+        </div>
+        {/* 체크박스는 해제 시 값이 전송되지 않으므로 true/false를 명시적으로 보낸다 */}
+        <input
+          type="hidden"
+          name="sizeNoticeVisible"
+          value={noticeVisible ? "true" : "false"}
+        />
       </div>
     </Card>
   );
