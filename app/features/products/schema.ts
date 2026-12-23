@@ -127,6 +127,8 @@ export const product_images = pgTable("product_images", {
   }),
   type: ImageType().notNull().default("MAIN"),
   url: text().notNull(),
+  // 같은 type 안에서의 표시 순서(0부터) — 배열 insert는 created_at이 모두 같고 id는 무작위라 순서를 따로 둔다
+  sort_order: integer().notNull().default(0),
   created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updated_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

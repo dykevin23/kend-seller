@@ -28,7 +28,10 @@ import { formatNumber } from "~/common/utils/format";
 import { makeSSRClient } from "~/supa-client";
 import { getCategories, getSystemOptionsByDomain } from "~/features/system/queries";
 import { getSellerInfo, getSellerAddresses } from "~/features/seller/queries";
-import { getProductById, getProductIdByCode } from "../queries";
+import { getProductById, getProductIdByCode, isFashionDomain } from "../queries";
+import ProductSizeChartCard, {
+  type SizeChartImage,
+} from "../components/product-size-chart-card";
 import {
   updateProduct,
   updateProductDetail,
@@ -73,6 +76,16 @@ const formSchema = z.object({
     .transform((val) => {
       try {
         return val ? JSON.parse(val) : [];
+      } catch {
+        return [];
+      }
+    }),
+  sizeChartImages: z
+    .string()
+    .optional()
+    .transform((val) => {
+      try {
+        return val ? (JSON.parse(val) as { url: string }[]) : [];
       } catch {
         return [];
       }
@@ -248,6 +261,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
         images.push({ type: "ADDITIONAL", url: img.url });
       });
     }
+    // 사이즈표도 같은 테이블이라 함께 교체해야 한다(replaceProductImages가 상품 이미지 전체를 지우고 다시 넣음)
+    data.sizeChartImages.forEach((img) => {
+      images.push({ type: "SIZE_CHART", url: img.url });
+    });
     await replaceProductImages(client, productId, images);
 
     const descriptions = (data.descriptionImages || []).map((img: any) => ({
@@ -314,14 +331,19 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
   // 판매자 주소 목록
   const addressList = await getSellerAddresses(client, seller.id);
 
-  return { product, addressList, categories, systemOptions };
+  // 사이즈표는 패션 도메인 상품만 — 도메인 아닌 상품이라도 이미 있는 사이즈표는 보여서 지울 수 있게 한다
+  const isFashion =
+    (await isFashionDomain(client, product.domain_id)) ||
+    product.images.some((img) => img.type === "SIZE_CHART");
+
+  return { product, addressList, categories, systemOptions, isFashion };
 };
 
 export default function ProductDetailPage({
   loaderData,
   actionData,
 }: Route.ComponentProps) {
-  const { product, addressList, categories, systemOptions } = loaderData;
+  const { product, addressList, categories, systemOptions, isFashion } = loaderData;
   const navigate = useNavigate();
   const { notice } = useAlert();
 
@@ -377,6 +399,11 @@ export default function ProductDetailPage({
   );
   const [descriptionImages, setDescriptionImages] = useState<DescriptionImage[]>(
     convertDescriptionImages()
+  );
+  const [sizeChartImages, setSizeChartImages] = useState<SizeChartImage[]>(() =>
+    product.images
+      .filter((img) => img.type === "SIZE_CHART")
+      .map((img) => ({ url: img.url, fileName: getFileNameFromUrl(img.url) }))
   );
   const [newSkus, setNewSkus] = useState<NewSkuRow[]>([]);
 
@@ -479,6 +506,15 @@ export default function ProductDetailPage({
           setImages={setDescriptionImages}
         />
 
+        {/* 사이즈표 (패션 도메인만) */}
+        {isFashion && (
+          <ProductSizeChartCard
+            storageFolder={product.storage_folder}
+            images={sizeChartImages}
+            setImages={setSizeChartImages}
+          />
+        )}
+
         {/* 상품 상세정보 */}
         <ProductDetailCard
           defaultValues={{
@@ -538,6 +574,11 @@ export default function ProductDetailPage({
           type="hidden"
           name="descriptionImages"
           value={JSON.stringify(descriptionImages)}
+        />
+        <input
+          type="hidden"
+          name="sizeChartImages"
+          value={JSON.stringify(sizeChartImages)}
         />
         <input type="hidden" name="newSkus" value={JSON.stringify(newSkus)} />
         <input

@@ -100,6 +100,15 @@ export const createProductStockKeepings = async (
 };
 
 // 상품 이미지 생성 (bulk insert)
+// 같은 type끼리 넘어온 배열 순서대로 sort_order(0부터)를 매긴다 — kend는 sort_order로 정렬해 보여준다
+const withSortOrder = <T extends { type: string }>(images: T[]) => {
+  const counters: Record<string, number> = {};
+  return images.map((img) => ({
+    ...img,
+    sort_order: (counters[img.type] = (counters[img.type] ?? -1) + 1),
+  }));
+};
+
 export const createProductImages = async (
   client: SupabaseClient,
   images: Array<{
@@ -111,7 +120,7 @@ export const createProductImages = async (
 ) => {
   if (images.length === 0) return;
 
-  const { error } = await client.from("product_images").insert(images);
+  const { error } = await client.from("product_images").insert(withSortOrder(images));
   if (error) throw error;
 };
 
@@ -218,7 +227,9 @@ export const replaceProductImages = async (
 
   const { error } = await client
     .from("product_images")
-    .insert(images.map((img) => ({ product_id: productId, sku_id: null, ...img })));
+    .insert(
+      withSortOrder(images).map((img) => ({ product_id: productId, sku_id: null, ...img }))
+    );
   if (error) throw error;
 };
 

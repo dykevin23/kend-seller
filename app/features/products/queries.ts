@@ -439,3 +439,19 @@ export const getProductById = async (
     return_info: data.product_returns?.[0] || null,
   };
 };
+
+// 사이즈표는 패션 도메인 상품에만 받는다 — 도메인은 코드(FASHION)로 판별(이름은 바뀔 수 있음)
+export const FASHION_DOMAIN_CODE = "FASHION";
+
+export const isFashionDomain = async (
+  client: SupabaseClient,
+  domainId: string | null | undefined
+): Promise<boolean> => {
+  if (!domainId) return false;
+  const { data } = await client
+    .from("domains")
+    .select("code")
+    .eq("id", domainId)
+    .maybeSingle();
+  return data?.code === FASHION_DOMAIN_CODE;
+};

@@ -18,6 +18,10 @@ import ProductDescriptionCard, {
   type DescriptionImage,
 } from "../components/product-description-card";
 import { type ProductImage } from "../components/product-image-card";
+import ProductSizeChartCard, {
+  type SizeChartImage,
+} from "../components/product-size-chart-card";
+import { isFashionDomain } from "../queries";
 import { makeSSRClient } from "~/supa-client";
 import { getCategories, getSystemOptionsByDomain } from "~/features/system/queries";
 import { useRootData } from "~/hooks/useRootData";
@@ -52,7 +56,10 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
     ? await getSellerAddresses(client, seller.id)
     : [];
 
-  return { addressList, categories, systemOptions };
+  // 사이즈표는 패션 도메인 판매자에게만 받는다
+  const isFashion = await isFashionDomain(client, seller?.domain_id);
+
+  return { addressList, categories, systemOptions, isFashion };
 };
 
 // 전체 Form 스키마
@@ -88,6 +95,13 @@ const formSchema = z.object({
   additionalImages: z.string().optional().transform((val) => {
     try {
       return val ? JSON.parse(val) : [];
+    } catch {
+      return [];
+    }
+  }),
+  sizeChartImages: z.string().optional().transform((val) => {
+    try {
+      return val ? (JSON.parse(val) as { url: string }[]) : [];
     } catch {
       return [];
     }
@@ -242,6 +256,16 @@ export const action = async ({ request }: Route.ActionArgs) => {
       });
     }
 
+    // 사이즈표(패션 도메인만 화면에서 받음)
+    data.sizeChartImages.forEach((img) => {
+      images.push({
+        product_id: productId,
+        sku_id: null,
+        type: "SIZE_CHART",
+        url: img.url,
+      });
+    });
+
     if (images.length > 0) {
       await createProductImages(client, images);
     }
@@ -299,6 +323,7 @@ export default function SubmitProductPage({
   const [mainImage, setMainImage] = useState<ProductImage | undefined>();
   const [additionalImages, setAdditionalImages] = useState<ProductImage[]>([]);
   const [descriptionImages, setDescriptionImages] = useState<DescriptionImage[]>([]);
+  const [sizeChartImages, setSizeChartImages] = useState<SizeChartImage[]>([]);
 
   // UUID 생성 (상품 이미지 저장용 폴더명)
   const storageFolder = useMemo(() => crypto.randomUUID(), []);
@@ -355,6 +380,15 @@ export default function SubmitProductPage({
           setImages={setDescriptionImages}
         />
 
+        {/* 사이즈표 (패션 도메인만) */}
+        {loaderData.isFashion && (
+          <ProductSizeChartCard
+            storageFolder={storageFolder}
+            images={sizeChartImages}
+            setImages={setSizeChartImages}
+          />
+        )}
+
         {/* 상품 상세정보 */}
         <ProductDetailCard />
 
@@ -385,6 +419,11 @@ export default function SubmitProductPage({
           type="hidden"
           name="descriptionImages"
           value={JSON.stringify(descriptionImages)}
+        />
+        <input
+          type="hidden"
+          name="sizeChartImages"
+          value={JSON.stringify(sizeChartImages)}
         />
         <input
           type="hidden"

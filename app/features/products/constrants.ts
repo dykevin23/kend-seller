@@ -63,6 +63,8 @@ export const SKU_STATUS_OPTIONS = SALES_STATUS.filter((status) =>
 export const IMAGE_TYPES = [
   { label: "대표이미지", value: "MAIN" },
   { label: "추가이미지", value: "ADDITIONAL" },
+  // 패션 도메인 상품의 사이즈표(여러 장 가능) — kend는 MAIN/ADDITIONAL만 골라 쓰므로 다른 화면에 섞이지 않는다
+  { label: "사이즈표", value: "SIZE_CHART" },
 ] as const;
 
 export const DESCRIPTION_TYPES = [

@@ -120,6 +120,20 @@
       "when": 1797495914593,
       "tag": "0016_old_baron_strucker",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797992517042,
+      "tag": "0017_tearful_wildside",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798001499480,
+      "tag": "0018_dapper_the_renegades",
+      "breakpoints": true
     }
   ]
 }
